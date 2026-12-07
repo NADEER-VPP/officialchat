@@ -122,6 +122,43 @@ button.danger{background:linear-gradient(135deg,#ef4444,#b91c1c)}
 .choice{position:relative}
 .cb{position:absolute;top:10px;right:12px;min-width:24px;height:24px;border-radius:12px;background:#ef4444;color:#fff;font-size:13px;font-weight:700;display:grid;place-items:center;padding:0 6px;box-shadow:0 0 0 3px rgba(255,255,255,.35)}
 .nbar{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 66px);z-index:55;background:#ef4444;color:#fff;border-radius:20px;padding:6px 16px;font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:90%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bk{display:none;background:transparent;color:var(--tx);box-shadow:none;padding:4px 10px;font-size:24px;line-height:1;flex:none}
+@supports(height:100dvh){html,body{height:100dvh}}
+@media(max-width:700px){
+.main.showlist .chat{display:none}.main.showchat .side{display:none}
+.side{width:100%;padding:8px;border-right:none}.chat{width:100%}
+.bk{display:inline-block}
+#app.mobchat .top{display:none}#app.mobchat ~ .nbar{display:none}
+.u{flex-direction:row;gap:12px;padding:10px;text-align:left}.u span{font-size:16px;max-width:none}
+.side h4{text-align:left;font-size:12px;margin:10px 8px 6px}
+.stabs{flex-direction:row}.stabs button{font-size:14px;padding:9px 6px}
+.ud{top:50%;right:14px;transform:translateY(-50%)}
+.top .nm{display:none}.top .lo{padding:8px 10px}
+.choices{flex-direction:column;align-items:stretch;width:100%;max-width:420px;gap:12px}
+.choice{width:100%;display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:center;text-align:left;padding:16px 18px}
+.choice .ci{grid-row:1/3;font-size:34px}.choice .ct,.choice .cs{grid-column:2}
+.cb{top:50%;transform:translateY(-50%);right:16px}
+.home{padding:16px}
+.send{gap:4px;padding:8px}.send button{width:38px}.send .attach{width:32px;font-size:18px}.send input{min-width:0;padding:10px 12px}
+.head{padding:10px 12px;gap:6px}
+.m{max-width:88%}
+}
+.side{width:360px;display:flex;flex-direction:column;padding:0;overflow:hidden;border-right:1px solid var(--bd)}
+.sh{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--bd);background:var(--card)}
+.sh .stt{flex:1;font-weight:700;font-size:18px}
+.sh button.lo{background:var(--bg);color:var(--tx);padding:8px 10px;box-shadow:none;font-size:16px}
+.sw{padding:8px 12px;background:var(--card)}.slist{flex:1;overflow:auto}
+.cr{display:flex;gap:12px;padding:10px 12px;align-items:center;cursor:pointer;border-bottom:1px solid var(--bd)}
+.cr:hover,.cr.sel{background:var(--sel)}.cr .av{width:46px;height:46px;flex:none}
+.ct2{flex:1;min-width:0}.crt,.crb{display:flex;align-items:center;gap:8px}
+.nm2{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tm{font-size:11px;color:var(--mu);flex:none}
+.pv{flex:1;font-size:13px;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:1em}
+.cr.unread .nm2,.cr.unread .pv{font-weight:700;color:var(--tx)}
+.dot2{width:12px;height:12px;border-radius:50%;background:#ef4444;flex:none}
+.nh{display:flex;align-items:center;gap:8px;padding:8px 12px}.nh button{padding:4px 12px;font-size:18px}
+.mp{display:none;background:transparent;padding:0;box-shadow:none;margin-left:6px;flex:none}.mp .av{width:32px;height:32px}
+.nbar{top:calc(env(safe-area-inset-top,0px) + 8px)}
+@media(max-width:700px){.side{width:100%;padding:0}.mp{display:inline-flex}}
 </style></head><body><div id="app"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -131,7 +168,7 @@ const LOGO="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAACgCAIAAAAErfB6AA
 function miniLogo(){const i=el("img");i.src=LOGO;i.alt="";i.style.cssText="width:34px;height:34px;border-radius:10px;flex:none;background:#000";return i}
 let db=null,me=null,accts={},mode=null,peer=null,unsub=null,msgs=[],authMode="login",gid="all",creating=false,groups={},recents={},recUnsubs=[],grpUnsub=null,managing=false,conv=null,bm={},bme={},convs={},convUnsub=null,msgsLoaded=false,convLoaded=false,ginvs={};
 const T0=document.title;
-let selMsg=null,replyTo=null,pendingImg=null,searchQ="",searching=false,peerRead=0,myReadSent=0,rdUnsub=null,tyUnsub=null,tyData={},lastTy=0,plast={},unseen=0,nFirst=true,keepScroll=null,lastIn={},myReads={},readBase=0,annFirst=true,sideTab="recent",ginfoAll=null,gRead={},gNotified={},gMyReadSent={},homeSig="",notifOn=(()=>{try{return localStorage.getItem("notif")!=="0"}catch(e){return true}})();
+let selMsg=null,replyTo=null,pendingImg=null,searchQ="",searching=false,peerRead=0,myReadSent=0,rdUnsub=null,tyUnsub=null,tyData={},lastTy=0,plast={},unseen=0,nFirst=true,keepScroll=null,lastIn={},myReads={},readBase=0,annFirst=true,sideTab="recent",ginfoAll=null,gRead={},gNotified={},gMyReadSent={},homeSig="",mobChat=false,sideView="chats",sideQ="",lastDm={},notifOn=(()=>{try{return localStorage.getItem("notif")!=="0"}catch(e){return true}})();
 try{const th=localStorage.getItem("theme");if(th)document.documentElement.dataset.theme=th}catch(e){}
 function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 async function sha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
@@ -277,7 +314,7 @@ function customCard(onSaved,cfg){
 }
 function renderProfile(){
   app.textContent="";
-  const top=el("div","top"),hb=el("button","lo","← Home");hb.onclick=()=>{mode=null;render()};
+  const top=el("div","top"),hb=el("button","lo","← Chats");hb.onclick=()=>{mode=null;render()};
   const sp=el("div");sp.style.flex="1";
   const lo=el("button","lo","Log out");lo.onclick=()=>{goOffline();me=null;peer=null;mode=null;saveMe();stopChat();render()};
   top.append(miniLogo(),hb,sp,lo);
@@ -389,7 +426,7 @@ async function renderAdmin(){
   });
 }
 function renderHome(){
-  app.textContent="";
+  app.textContent="";app.classList.remove("mobchat");mobChat=false;
   const top=el("div","top");
   top.append(miniLogo(),myAv(),el("div","nm",me.name));
   const lo=el("button","lo","Log out");lo.onclick=()=>{goOffline();me=null;peer=null;mode=null;saveMe();stopChat();render()};
@@ -399,22 +436,21 @@ function renderHome(){
   h.append(el("h2",null,"Hi, "+me.name+" 👋"),el("p",null,"What would you like to do?"));
   const US=unreadSummary();
   const row=el("div","choices");
-  function card(icon,title,sub,m,n){const b=el("button","choice");b.append(el("div","ci",icon),el("div","ct",title),el("div","cs",sub));if(n>0)b.append(el("span","cb",String(n)));b.onclick=()=>{mode=m;peer=null;creating=false;managing=false;render()};return b}
+  function card(icon,title,sub,m,n){const b=el("button","choice");b.append(el("div","ci",icon),el("div","ct",title),el("div","cs",sub));if(n>0)b.append(el("span","cb",String(n)));b.onclick=()=>{mode=m;peer=null;creating=false;managing=false;mobChat=false;render()};return b}
   row.append(card("💬","Personal chat",US.dm.length?"🔴 "+US.dm.length+" chat(s) with new messages":"Chat privately with one person","dm",US.dm.length),card("👥","Group chat",(()=>{const gi=Object.values(ginvs).filter(v=>!bm[v.by]).length;return gi?"🔔 "+gi+" group request(s)"+(US.gr.length?" · 🔴 "+US.gr.length+" new":""):(US.gr.length?"🔴 "+US.gr.length+" group(s) with new messages":"The All group & your own groups")})(),"group",US.gr.length),card("👤","Profile","Name, password & account","profile"));
   h.append(row);app.append(top,h);
 }
 function renderMain(){
   app.textContent="";
-  const top=el("div","top");
-  top.append(miniLogo(),myAv(),el("div","nm",me.name));
-  const seg=el("div","seg");
-  const t1=el("button",mode==="dm"?"on":"","💬 Personal"),t2=el("button",mode==="group"?"on":"","👥 Group");
-  t1.onclick=()=>{mode="dm";openChat();renderMain()};t2.onclick=()=>{mode="group";openChat();renderMain()};
-  seg.append(t1,t2);
-  const lo=el("button","lo","Log out");lo.onclick=()=>{goOffline();me=null;peer=null;mode=null;saveMe();stopChat();render()};
-  const hb=el("button","lo","← Home");hb.onclick=()=>{mode=null;peer=null;stopChat();render()};
-  const sp=el("div");sp.style.flex="1";top.append(hb,sp,...toolBtns(),lo);
+  const lo=el("button","lo","🚪");lo.title="Log out";lo.onclick=()=>{goOffline();me=null;peer=null;mode=null;saveMe();stopChat();render()};
   const main=el("div","main"),side=el("div","side");side.id="side";
+  const sh=el("div","sh"),stt=el("div","stt","Chats"),nw=el("button","lo","＋");nw.title="New chat or group";
+  nw.onclick=()=>{sideView=sideView==="new"?"chats":"new";sideQ="";const i2=document.getElementById("sq");if(i2)i2.value="";drawSide()};
+  sh.append(myAv(),stt,nw,...toolBtns(),lo);
+  const sq=el("input");sq.id="sq";sq.placeholder="Search";sq.oninput=()=>{sideQ=sq.value.trim().toLowerCase();drawSide()};
+  const sw=el("div","sw");sw.append(sq);
+  const slist=el("div","slist");slist.id="slist";
+  side.append(sh,sw,slist);
   const chat=el("div","chat");
   const head=el("div","head");head.id="head";
   const box=el("div","msgs");box.id="msgs";
@@ -430,6 +466,7 @@ function renderMain(){
   const sb=el("button",null,"➤");
   async function go(){
     const text=inp.value.trim();if(!text&&!pendingImg)return;
+    if(!mode)return;
     if(mode==="dm"&&!peer)return;
     if(mode==="dm"&&!canSend())return;
     if(mode==="group"&&!canPostGroup())return;
@@ -447,61 +484,68 @@ function renderMain(){
   }
   sb.onclick=go;inp.onkeydown=ev=>{if(ev.key==="Enter")go()};
   inp.oninput=()=>{if(db&&me&&Date.now()-lastTy>2500&&((mode==="group"&&!creating)||(mode==="dm"&&peer))){lastTy=Date.now();db.collection("typing").doc(chatKey()).set({[me.id]:Date.now()},{merge:true}).catch(()=>{})}};
-  send.append(at,mic,pb,fi,inp,sb);chat.append(head,pbar,sbar,box,ty,rb,send);main.append(side,chat);app.append(top,main);drawTyping();drawReply();
+  send.append(at,mic,pb,fi,inp,sb);chat.append(head,pbar,sbar,box,ty,rb,send);main.append(side,chat);app.append(main);
+  main.className="main "+(mobChat?"showchat":"showlist");app.classList.toggle("mobchat",mobChat);
+drawTyping();drawReply();
   drawSide();drawMsgs();
 }
+function fmtT(ts){if(!ts)return"";const d=new Date(ts),n=new Date();if(d.toDateString()===n.toDateString())return hm(ts);const y=new Date(n);y.setDate(n.getDate()-1);if(d.toDateString()===y.toDateString())return"Yesterday";return d.toLocaleDateString([],{day:"numeric",month:"short"})}
+function chatRow(o){
+  const u=el("div","cr"+(o.sel?" sel":"")+(o.unread?" unread":""));
+  const mid=el("div","ct2"),t=el("div","crt"),bt=el("div","crb");
+  t.append(el("span","nm2",o.name),el("span","tm",fmtT(o.ts)));
+  bt.append(el("span","pv",o.pv||""));if(o.unread)bt.append(el("span","dot2"));
+  mid.append(t,bt);u.append(o.av,mid);u.onclick=o.click;return u;
+}
+function openDm(id){sideView="chats";sideQ="";const i2=document.getElementById("sq");if(i2)i2.value="";mode="dm";peer=id;creating=false;managing=false;openChat();drawSide();setMob(true)}
+function openGrp(id){mode="group";peer=null;gid=id;creating=false;managing=false;openChat();drawSide();setMob(true)}
 function drawSide(){updateBadge();
-  const s=document.getElementById("side");if(!s)return;
+  const s=document.getElementById("slist");if(!s||!me)return;
   s.textContent="";
-  if(mode==="group"){
-    const nb=el("button","newg","＋ New group");nb.onclick=()=>{creating=true;managing=false;drawMsgs();drawSide()};
-    s.append(nb);
-    const gi=Object.entries(ginvs).filter(([k,v])=>!bm[v.by]);
-    if(gi.length){
-      s.append(el("h4",null,"Group requests · "+gi.length));
-      gi.forEach(([k,v])=>{
-        const u=el("div","u");u.style.cursor="default";
-        const t=el("div");t.style.cssText="flex:1;min-width:0";
-        t.append(el("div",null,"👥 "+v.gname+" 🔔"),el("small",null,"Invited by "+(accts[v.by]||(v.by==="admin"?"Admin":"someone"))));
-        const r=el("div","row2"),ok=el("button",null,"Accept"),no=el("button","ghost","Decline");
-        ok.onclick=async()=>{ok.disabled=no.disabled=true;
-          try{await db.collection("groups").doc(v.gid).update({members:firebase.firestore.FieldValue.arrayUnion(me.id)});gid=v.gid;creating=false;managing=false}catch(x){}
-          try{await db.collection("ginv").doc(k).delete()}catch(x){}
-          openChat();drawSide()};
-        no.onclick=async()=>{ok.disabled=no.disabled=true;try{await db.collection("ginv").doc(k).delete()}catch(x){}};
-        r.append(ok,no);t.append(r);u.append(avatarOf(v.gname,null,null),t);s.append(u)});
-    }
-    s.append(el("h4",null,"Groups"));
-    const items=[["all","All",null]].concat(Object.entries(groups).sort((x,y)=>x[1].name.localeCompare(y[1].name)).map(([id,g])=>[id,g.name,g]));
-    items.forEach(([id,name,g])=>{
-      const u=el("div","u"+(!creating&&gid===id?" sel":"")+(gUnread(id)?" unread":"")),av=g?avatarOf(name,null,g):avatar(name);
-      if(id==="all")av.textContent="🌐";
-      u.append(av,el("span",null,name+(g?" · "+g.members.length:"")));if(gUnread(id))u.append(el("span","ud"));
-      u.onclick=()=>{creating=false;managing=false;gid=id;openChat();drawSide()};
-      s.append(u);
-    });
+  const q=sideQ,match=n=>!q||(n||"").toLowerCase().includes(q);
+  if(sideView==="new"){
+    const h=el("div","nh"),bk2=el("button","ghost","←");bk2.onclick=()=>{sideView="chats";sideQ="";const i2=document.getElementById("sq");if(i2)i2.value="";drawSide()};
+    h.append(bk2,el("b",null,"New chat"));s.append(h);
+    if(match("new group")){const ga=avatar("G");ga.textContent="👥";
+      s.append(chatRow({av:ga,name:"New group",pv:"Create a group and invite people",click:()=>{sideView="chats";mode="group";peer=null;creating=true;managing=false;openChat();drawSide();drawMsgs();setMob(true)}}))}
+    const ppl=[[me.id,"You (me)"],...Object.entries(accts).filter(([id])=>id!==me.id).sort((x,y)=>x[1].localeCompare(y[1]))].filter(([id,n])=>match(n));
+    ppl.forEach(([id,n])=>s.append(chatRow({av:avatar(id===me.id?me.name:n,null,id),name:(id!==me.id&&isOn(id)?"🟢 ":"")+n,pv:id===me.id?"Message yourself":"",click:()=>openDm(id)})));
+    if(!ppl.length)s.append(el("h4",null,"No matching accounts."));
     return;
   }
-  const rec=Object.keys(recents).filter(id=>accts[id]&&id!==me.id&&!bm[id]).filter(id=>{const c=convs[[me.id,id].sort().join("_")];return!(c&&c.status!=="accepted"&&c.starter!==me.id)}).sort((x,y)=>recents[y]-recents[x]);
-  const mk=id=>{const name=accts[id]||(id===me.id?me.name:"?"),isMe=id===me.id,u=el("div","u"+(peer===id?" sel":"")+(isUnread(id)?" unread":""));
-    u.append(clickable(avatar(name,null,id),id),el("span",null,(isOn(id)?"🟢 ":"")+name+(isMe?" (me)":"")));
-    if(isUnread(id))u.append(el("span","ud"));
-    u.onclick=()=>{peer=id;openChat();drawSide()};
-    return u};
-  {const unR=[me.id,...rec].some(isUnread),unA=Object.keys(accts).filter(id=>id!==me.id&&!rec.includes(id)).some(isUnread);
-   const tb=el("div","stabs"),t1=el("button",sideTab==="recent"?"on":"","Recents"+(unR?" 🔴":"")),t2=el("button",sideTab==="all"?"on":"","All accounts"+(unA?" 🔴":""));
-   t1.onclick=()=>{sideTab="recent";drawSide()};t2.onclick=()=>{sideTab="all";drawSide()};tb.append(t1,t2);s.append(tb)}
-  const reqs=Object.values(convs).filter(c=>c.status==="pending"&&c.starter!==me.id&&accts[c.starter]&&!bm[c.starter]).map(c=>c.starter);
-  if(reqs.length){s.append(el("h4",null,"Requests · "+reqs.length));reqs.forEach(id=>{const u=el("div","u"+(peer===id?" sel":""));u.append(avatar(accts[id]),el("span",null,accts[id]+" 🔔"));if(isUnread(id))u.append(el("span","ud"));u.onclick=()=>{peer=id;openChat();drawSide()};s.append(u)})}
-  if(sideTab==="recent"){
-    s.append(mk(me.id));
-    rec.forEach(id=>s.append(mk(id)));
-    if(!rec.length)s.append(el("h4",null,"No recent chats yet. Open “All accounts” to start one."));
-  }else{
-    const rest=Object.entries(accts).filter(([id])=>id!==me.id&&!rec.includes(id)).sort((x,y)=>x[1].localeCompare(y[1]));
-    s.append(el("h4",null,rest.length?rest.length+" account"+(rest.length===1?"":"s"):"Everyone is already in Recents."));
-    rest.forEach(([id])=>s.append(mk(id)));
+  const gi=Object.entries(ginvs).filter(([k,v])=>!bm[v.by]&&match(v.gname));
+  if(gi.length){
+    s.append(el("h4",null,"Group requests · "+gi.length));
+    gi.forEach(([k,v])=>{
+      const u=el("div","cr");u.style.cursor="default";
+      const t=el("div","ct2");
+      t.append(el("div","nm2","👥 "+v.gname+" 🔔"),el("small",null,"Invited by "+(accts[v.by]||(v.by==="admin"?"Admin":"someone"))));
+      const r=el("div","row2"),ok=el("button",null,"Accept"),no=el("button","ghost","Decline");
+      ok.onclick=async()=>{ok.disabled=no.disabled=true;
+        try{await db.collection("groups").doc(v.gid).update({members:firebase.firestore.FieldValue.arrayUnion(me.id)});}catch(x){}
+        try{await db.collection("ginv").doc(k).delete()}catch(x){}
+        openGrp(v.gid)};
+      no.onclick=async()=>{ok.disabled=no.disabled=true;try{await db.collection("ginv").doc(k).delete()}catch(x){}};
+      r.append(ok,no);t.append(r);u.append(avatarOf(v.gname,null,null),t);s.append(u)});
   }
+  const items=[];
+  const reqIds=new Set(Object.values(convs).filter(c=>c.status==="pending"&&c.starter!==me.id&&accts[c.starter]&&!bm[c.starter]).map(c=>c.starter));
+  new Set([...Object.keys(recents),...Object.keys(lastDm),...reqIds]).forEach(id=>{
+    const isMe=id===me.id;if(!isMe&&!accts[id])return;if(bm[id])return;
+    const name=isMe?"You (me)":accts[id];if(!match(name))return;
+    const c=convs[[me.id,id].sort().join("_")],req=reqIds.has(id);
+    if(!req&&c&&c.status!=="accepted"&&c.starter!==me.id)return;
+    const ld=lastDm[id],ts=req?(lastIn[id]||(c&&c.ts)||0):(ld?ld.ts:(recents[id]||0));
+    items.push({ts,name,av:clickable(avatar(isMe?me.name:name,null,id),id),pv:req?"🔔 Wants to message you":(ld?(ld.mine?"You: ":"")+ld.txt:""),unread:req||isUnread(id),sel:mode==="dm"&&peer===id,click:()=>openDm(id)});
+  });
+  [["all","All",null],...Object.entries(groups).map(([id,g])=>[id,g.name,g])].forEach(([id,name,g])=>{
+    if(!match(name))return;
+    const info=gInfo(id),av=g?avatarOf(name,null,g):avatar(name);if(id==="all")av.textContent="🌐";
+    items.push({ts:info?info.ts:0,name,av,pv:info?(info.from===me.id?"You: ":(info.name?info.name+": ":""))+(info.txt||""):(g?g.members.length+" members":"Everyone"),unread:gUnread(id),sel:mode==="group"&&!creating&&gid===id,click:()=>openGrp(id)});
+  });
+  items.sort((x,y)=>(y.ts-x.ts)||x.name.localeCompare(y.name));
+  items.forEach(o=>s.append(chatRow(o)));
+  if(!items.length&&!gi.length)s.append(el("h4",null,q?"No matching chats.":"No chats yet. Tap ＋ to start one."));
 }
 function buildForm(box){
   box.textContent="";
@@ -636,8 +680,8 @@ function blockCard(){
   b.onclick=async()=>{b.disabled=true;try{await db.collection("blocks").doc(me.id+"_"+peer).delete()}catch(x){b.disabled=false}};
   r.append(b);c.append(r);return c;
 }
-function bumpGroup(id,m){try{(id==="all"?db.collection("meta").doc("all"):db.collection("groups").doc(id)).set({lastTs:m.ts,lastFrom:m.from},{merge:true}).catch(()=>{})}catch(e){}}
-function gInfo(id){if(id==="all")return ginfoAll;const g=groups[id];return g&&g.lastTs?{ts:g.lastTs,from:g.lastFrom}:null}
+function bumpGroup(id,m){try{(id==="all"?db.collection("meta").doc("all"):db.collection("groups").doc(id)).set({lastTs:m.ts,lastFrom:m.from,lastTxt:prevText(m).slice(0,60),lastName:m.fromName||""},{merge:true}).catch(()=>{})}catch(e){}}
+function gInfo(id){if(id==="all")return ginfoAll;const g=groups[id];return g&&g.lastTs?{ts:g.lastTs,from:g.lastFrom,txt:g.lastTxt,name:g.lastName}:null}
 function gUnread(id){const i=gInfo(id);if(!i||!i.ts||!me||i.from===me.id||bm[i.from])return false;if(mode==="group"&&gid===id&&!document.hidden&&!creating&&!managing)return false;return i.ts>Math.max(gRead[id]||0,readBase)}
 function unreadSummary(){if(!me)return{dm:[],gr:[],n:0};const dm=Object.keys(lastIn).filter(isUnread),gr=["all",...Object.keys(groups)].filter(gUnread);return{dm,gr,n:dm.length+gr.length}}
 function grpActivity(id,info){
@@ -654,7 +698,7 @@ function openFirstUnread(){
   if(!best)return;
   creating=false;managing=false;
   if(best.k==="dm"){mode="dm";peer=best.id}else{mode="group";gid=best.id}
-  renderMain();openChat();
+  renderMain();openChat();setMob(true);
 }
 function updateBadge(){
   const US=unreadSummary(),n=US.n;
@@ -666,7 +710,7 @@ function updateBadge(){
     nb.textContent="🔔 "+[US.dm.length?US.dm.length+" chat"+(US.dm.length>1?"s":""):"",US.gr.length?US.gr.length+" group"+(US.gr.length>1?"s":""):""].filter(Boolean).join(" · ")+" with new messages";
   }else if(nb)nb.remove();
   const sig=n+"|"+US.dm.join()+"|"+US.gr.join();
-  if(me&&!mode&&!admin&&sig!==homeSig){homeSig=sig;renderHome()}else homeSig=sig;
+  homeSig=sig;
 }
 function isUnread(id){const t=lastIn[id];if(!t||bm[id]||id===(me&&me.id))return false;if(mode==="dm"&&peer===id&&!document.hidden)return false;return t>Math.max(myReads[id]||0,readBase)}
 function prevText(m){return m.text||(m.img?"📷 Photo":m.aud?"🎤 Voice message":m.poll?"📊 Poll: "+m.poll.q:"")}
@@ -788,7 +832,7 @@ function actionBar(m,mine){
   if(mine){const dl=el("button","ab","🗑 Delete");dl.onclick=async()=>{if(!confirm("Delete this message?"))return;selMsg=null;try{await db.collection(msgCol()).doc(m.id).delete()}catch(x){}};a.append(dl)}
   if(m.text||m.img||m.aud){const fw=el("button","ab","➡ Forward");fw.onclick=()=>{selMsg=null;drawMsgs();forwardPicker(m)};a.append(fw)}
   if(canPin()){const pn=el("button","ab",m.pin?"📌 Unpin":"📌 Pin");pn.onclick=async()=>{selMsg=null;try{const col=db.collection(msgCol()),FV=firebase.firestore.FieldValue,bt=db.batch();msgs.filter(x=>x.pin&&x.id!==m.id).forEach(x=>bt.update(col.doc(x.id),{pin:FV.delete()}));bt.update(col.doc(m.id),m.pin?{pin:FV.delete()}:{pin:true});await bt.commit()}catch(x){}};a.append(pn)}
-  if(mode==="group"&&!mine&&m.from&&m.from!=="admin"&&accts[m.from]){const pr=el("button","ab","💬 Reply privately");pr.onclick=()=>{const q={id:m.id,name:m.fromName||accts[m.from],text:m.text||prevText(m),grp:true};selMsg=null;mode="dm";peer=m.from;creating=false;managing=false;renderMain();openChat();replyTo=q;drawReply();const i=document.getElementById("inp");if(i)i.focus()};a.append(pr)}
+  if(mode==="group"&&!mine&&m.from&&m.from!=="admin"&&accts[m.from]){const pr=el("button","ab","💬 Reply privately");pr.onclick=()=>{const q={id:m.id,name:m.fromName||accts[m.from],text:m.text||prevText(m),grp:true};selMsg=null;mode="dm";peer=m.from;creating=false;managing=false;renderMain();openChat();setMob(true);replyTo=q;drawReply();const i=document.getElementById("inp");if(i)i.focus()};a.append(pr)}
   return a;
 }
 let ac=null;
@@ -806,10 +850,13 @@ function toolBtns(){
   bl.onclick=()=>{notifOn=!notifOn;try{localStorage.setItem("notif",notifOn?"1":"0")}catch(e){}bl.textContent=notifOn?"🔔":"🔕";if(notifOn){askNotif();beep()}};
   return[th,bl];
 }
-function stopRecents(){nFirst=true;annFirst=true;ginfoAll=null;gRead={};gNotified={};gMyReadSent={};lastIn={};updateBadge();{const ab=document.getElementById("annb");if(ab)ab.remove()}lastIn={};myReads={};recUnsubs.forEach(u=>u());recUnsubs=[];if(grpUnsub){grpUnsub();grpUnsub=null}}
+function setMob(v){mobChat=v;const m=document.querySelector(".main");if(m)m.className="main "+(v?"showchat":"showlist");app.classList.toggle("mobchat",v)}
+function stopRecents(){nFirst=true;annFirst=true;lastDm={};sideView="chats";sideQ="";ginfoAll=null;gRead={};gNotified={};gMyReadSent={};lastIn={};updateBadge();{const ab=document.getElementById("annb");if(ab)ab.remove()}lastIn={};myReads={};recUnsubs.forEach(u=>u());recUnsubs=[];if(grpUnsub){grpUnsub();grpUnsub=null}}
 function ensureLive(){
   if(!db||!me||recUnsubs.length||grpUnsub)return;
-  const h=sn=>{let ch=false;sn.docs.forEach(d=>{const m=d.data(),o=m.pair?m.pair.split("_").find(x=>x!==me.id):null;if(o&&(!recents[o]||recents[o]<m.ts)){recents[o]=m.ts;ch=true}});if(ch)drawSide()};
+  const h=sn=>{let ch=false;sn.docs.forEach(d=>{const m=d.data();if(!m||!m.pair)return;const o=m.pair.split("_").find(x=>x!==me.id)||me.id;
+    if(o!==me.id&&(!recents[o]||recents[o]<m.ts)){recents[o]=m.ts;ch=true}
+    if(!lastDm[o]||lastDm[o].ts<m.ts){lastDm[o]={ts:m.ts,txt:prevText(m),mine:m.from===me.id};ch=true}});if(ch)drawSide()};
   const h2=sn=>{h(sn);sn.docs.forEach(d=>{const m=d.data();if(m&&m.from&&m.from!==me.id&&(!lastIn[m.from]||lastIn[m.from]<m.ts))lastIn[m.from]=m.ts});drawSide();updateBadge();if(nFirst){nFirst=false;return}sn.docChanges().forEach(c=>{if(c.type!=="added")return;const m=c.doc.data();if(!m||m.from===me.id||bm[m.from])return;
     if(mode==="dm"&&peer&&m.pair===[me.id,peer].sort().join("_")&&!document.hidden)return;
     const cv=convs[m.pair],pending=cv&&cv.status!=="accepted"&&cv.starter!==me.id;
@@ -819,7 +866,7 @@ function ensureLive(){
   recUnsubs.push(db.collection("reads").where(me.id,">",0).onSnapshot(sn=>{myReads={};gRead={};sn.docs.forEach(d=>{const v=d.data()[me.id];if(d.id.startsWith("g_")){gRead[d.id.slice(2)]=v;return}const o=d.id.split("_").find(x=>x!==me.id);if(o)myReads[o]=v});drawSide();updateBadge()},()=>{}));
   recUnsubs.push(db.collection("accounts").doc(me.id).onSnapshot(d=>{if(d.exists&&d.data().banned){alert("Your account has been suspended by the admin.");me=null;peer=null;mode=null;saveMe();stopChat();render()}},()=>{}));
   recUnsubs.push(db.collection("group").where("admin","==",true).onSnapshot(sn=>{const l=sn.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.ts-a.ts)[0];if(!l)return;let seen="";try{seen=localStorage.getItem("annSeen")||""}catch(e){}if(l.id===seen)return;if(annFirst)annFirst=false;else notify("📢 Admin",l.text||"");showAnn(l)},()=>{}));
-  recUnsubs.push(db.collection("meta").doc("all").onSnapshot(d=>{ginfoAll=d.exists?{ts:d.data().lastTs||0,from:d.data().lastFrom}:null;grpActivity("all",ginfoAll);drawSide();updateBadge()},()=>{}));
+  recUnsubs.push(db.collection("meta").doc("all").onSnapshot(d=>{ginfoAll=d.exists?{ts:d.data().lastTs||0,from:d.data().lastFrom,txt:d.data().lastTxt,name:d.data().lastName}:null;grpActivity("all",ginfoAll);drawSide();updateBadge()},()=>{}));
   recUnsubs.push(db.collection("blocks").where("by","==",me.id).onSnapshot(sn=>{bm={};sn.docs.forEach(d=>bm[d.data().target]=1);drawSide();if(mode)drawMsgs()},()=>{}));
   recUnsubs.push(db.collection("blocks").where("target","==",me.id).onSnapshot(sn=>{bme={};sn.docs.forEach(d=>bme[d.data().by]=1);drawSide();if(mode)drawMsgs()},()=>{}));
   recUnsubs.push(db.collection("conv").where("users","array-contains",me.id).onSnapshot(sn=>{convs={};sn.docs.forEach(d=>convs[d.id]=d.data());drawSide()},()=>{}));
@@ -828,7 +875,7 @@ function ensureLive(){
 }
 function drawHead(){
   const h=document.getElementById("head");if(!h)return;
-  h.textContent="";
+  h.textContent="";const bk=el("button","bk","←");bk.onclick=()=>setMob(false);h.append(bk);
   if(mode==="group"&&creating){h.append(el("div",null,"New group"))}
   else if(mode==="group"&&gid!=="all"){const g=groups[gid],d=el("div");d.append(el("div",null,"👥 "+(g?g.name:"Group")),el("small",null,g?"Members: "+g.members.map(x=>x===me.id?"You":(accts[x]||"?")).join(", "):""),el("small",null,"Visible to group members only"));if(g){const ga=avatarOf(g.name,null,g);ga.style.cursor="pointer";ga.onclick=()=>showGroup(gid);h.append(ga)}h.append(d);if(g&&g.owner===me.id){const mb=el("button","ghost","⚙ Manage");mb.style.cssText="margin-left:auto;border:1px solid var(--bd)";mb.onclick=()=>{managing=!managing;drawMsgs()};h.append(mb)}}
   else if(mode==="group"){
@@ -837,16 +884,18 @@ function drawHead(){
   else if(peer&&accts[peer]){const d=el("div");d.append(el("div",null,accts[peer]+(peer===me.id?" (me)":"")),el("small",null,peer===me.id?"Only you can see this (message yourself)":"Only you two can see this"),el("small",null,isOn(peer)?"🟢 Online":lastSeen(peer)));h.append(clickable(avatar(accts[peer],null,peer),peer),d);
     if(peer!==me.id){const bb=el("button","ghost",bm[peer]?"Unblock":"🚫 Block");bb.style.cssText="margin-left:auto;border:1px solid var(--bd);font-size:13px;padding:7px 12px";
       bb.onclick=async()=>{bb.disabled=true;const ref=db.collection("blocks").doc(me.id+"_"+peer);try{if(bm[peer])await ref.delete();else await ref.set({by:me.id,target:peer,ts:Date.now()})}catch(x){bb.disabled=false}};h.append(bb)}}
-  else h.append(el("div",null,"Personal chat"));
+  else h.append(el("div",null,mode==="dm"?"Personal chat":"Chats"));
   if(!creating&&!managing&&((mode==="group"&&(gid==="all"||groups[gid]))||(mode==="dm"&&peer&&accts[peer]))){
     const sb2=el("button","ghost","🔍");sb2.style.cssText="border:1px solid var(--bd);padding:6px 10px;font-size:14px;flex:none"+(h.querySelector("button")?"":";margin-left:auto");
     sb2.onclick=()=>{searching=!searching;const bar=document.getElementById("sbar");if(bar){bar.style.display=searching?"block":"none";const i=bar.querySelector("input");if(!searching){searchQ="";i.value=""}else i.focus()}drawMsgs()};
     h.append(sb2)}
+  {const mp=el("button","mp");mp.append(myAv());h.append(mp)}
   drawPin();
 }
 function drawMsgs(){
   const box=document.getElementById("msgs");if(!box)return;
   drawHead();
+  if(!mode){box.textContent="";const e0=el("div","empty");e0.append(el("div",null,"💬"),document.createTextNode("Select a chat to start messaging"));box.append(e0);document.getElementById("inp").disabled=true;return}
   document.getElementById("inp").disabled=(mode==="dm"&&(!peer||!canSend()))||(mode==="group"&&!canPostGroup());
   {const pbn=document.getElementById("pollbtn");if(pbn)pbn.style.display=mode==="group"?"":"none"}
   document.getElementById("inp").placeholder=(mode==="group"&&gid!=="all"&&groups[gid]&&groups[gid].announce&&groups[gid].owner!==me.id)?"Only the group owner can send messages":"Type a message…";
@@ -898,7 +947,7 @@ function openChat(){
   if((mode==="group"&&!creating)||(mode==="dm"&&peer)){tyUnsub=db.collection("typing").doc(chatKey()).onSnapshot(d=>{tyData=d.exists?d.data():{};drawTyping()},()=>{})}
   drawMsgs();
 }
-function render(){admin?renderAdmin():me?(mode==="profile"?renderProfile():mode?(renderMain(),openChat()):renderHome()):renderAuth()}
+function render(){admin?renderAdmin():me?(mode==="profile"?renderProfile():(renderMain(),openChat())):renderAuth()}
 render();
 (async()=>{
   function ld(u){return new Promise(r=>{const t=document.createElement("script");t.src=u;t.onload=()=>r(true);t.onerror=()=>r(false);document.head.appendChild(t)})}
