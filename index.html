@@ -119,6 +119,9 @@ button.danger{background:linear-gradient(135deg,#ef4444,#b91c1c)}
 .stabs button{flex:1;padding:8px 4px;font-size:13px;background:transparent;color:var(--mu);box-shadow:none}
 .stabs button.on{background:linear-gradient(135deg,var(--g1),var(--g2));color:#fff}
 @media(max-width:600px){.stabs{flex-direction:column}.stabs button{font-size:11px;padding:6px 2px}}
+.choice{position:relative}
+.cb{position:absolute;top:10px;right:12px;min-width:24px;height:24px;border-radius:12px;background:#ef4444;color:#fff;font-size:13px;font-weight:700;display:grid;place-items:center;padding:0 6px;box-shadow:0 0 0 3px rgba(255,255,255,.35)}
+.nbar{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 66px);z-index:55;background:#ef4444;color:#fff;border-radius:20px;padding:6px 16px;font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:90%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style></head><body><div id="app"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -128,7 +131,7 @@ const LOGO="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAACgCAIAAAAErfB6AA
 function miniLogo(){const i=el("img");i.src=LOGO;i.alt="";i.style.cssText="width:34px;height:34px;border-radius:10px;flex:none;background:#000";return i}
 let db=null,me=null,accts={},mode=null,peer=null,unsub=null,msgs=[],authMode="login",gid="all",creating=false,groups={},recents={},recUnsubs=[],grpUnsub=null,managing=false,conv=null,bm={},bme={},convs={},convUnsub=null,msgsLoaded=false,convLoaded=false,ginvs={};
 const T0=document.title;
-let selMsg=null,replyTo=null,pendingImg=null,searchQ="",searching=false,peerRead=0,myReadSent=0,rdUnsub=null,tyUnsub=null,tyData={},lastTy=0,plast={},unseen=0,nFirst=true,keepScroll=null,lastIn={},myReads={},readBase=0,annFirst=true,sideTab="recent",notifOn=(()=>{try{return localStorage.getItem("notif")!=="0"}catch(e){return true}})();
+let selMsg=null,replyTo=null,pendingImg=null,searchQ="",searching=false,peerRead=0,myReadSent=0,rdUnsub=null,tyUnsub=null,tyData={},lastTy=0,plast={},unseen=0,nFirst=true,keepScroll=null,lastIn={},myReads={},readBase=0,annFirst=true,sideTab="recent",ginfoAll=null,gRead={},gNotified={},gMyReadSent={},homeSig="",notifOn=(()=>{try{return localStorage.getItem("notif")!=="0"}catch(e){return true}})();
 try{const th=localStorage.getItem("theme");if(th)document.documentElement.dataset.theme=th}catch(e){}
 function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 async function sha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
@@ -335,7 +338,7 @@ async function renderAdmin(){
     renderAdmin();return"";
   }));
   const list=el("div","pc");list.append(el("h3",null,"All accounts"));w.append(list);
-  w.append(sec("📢 Announcement to everyone",[["Write the announcement…"]],"Send to everyone",false,async v=>{const t=v[0].trim();if(!t)return"Write something first.";await db.collection("group").add({from:"admin",fromName:"📢 Admin",text:t,ts:Date.now(),admin:true});return"✓ Sent. Everyone sees it in the All group and as a banner."}));
+  w.append(sec("📢 Announcement to everyone",[["Write the announcement…"]],"Send to everyone",false,async v=>{const t=v[0].trim();if(!t)return"Write something first.";{const am={from:"admin",fromName:"📢 Admin",text:t,ts:Date.now(),admin:true};await db.collection("group").add(am);bumpGroup("all",am)}return"✓ Sent. Everyone sees it in the All group and as a banner."}));
   {const sl=el("div","pc");sl.append(el("h3",null,"📊 Statistics"));const sb3=el("button",null,"Load statistics"),so=el("div");so.style.cssText="font-size:14px;line-height:1.8";
     sb3.onclick=async()=>{sb3.disabled=true;so.textContent="Loading…";try{
       const day=new Date();day.setHours(0,0,0,0);
@@ -394,9 +397,10 @@ function renderHome(){
   ensureLive();
   const h=el("div","home");
   h.append(el("h2",null,"Hi, "+me.name+" 👋"),el("p",null,"What would you like to do?"));
+  const US=unreadSummary();
   const row=el("div","choices");
-  function card(icon,title,sub,m){const b=el("button","choice");b.append(el("div","ci",icon),el("div","ct",title),el("div","cs",sub));b.onclick=()=>{mode=m;peer=null;creating=false;managing=false;render()};return b}
-  row.append(card("💬","Personal chat","Chat privately with one person","dm"),card("👥","Group chat",Object.values(ginvs).filter(v=>!bm[v.by]).length?"🔔 "+Object.values(ginvs).filter(v=>!bm[v.by]).length+" group request(s)":"The All group & your own groups","group"),card("👤","Profile","Name, password & account","profile"));
+  function card(icon,title,sub,m,n){const b=el("button","choice");b.append(el("div","ci",icon),el("div","ct",title),el("div","cs",sub));if(n>0)b.append(el("span","cb",String(n)));b.onclick=()=>{mode=m;peer=null;creating=false;managing=false;render()};return b}
+  row.append(card("💬","Personal chat",US.dm.length?"🔴 "+US.dm.length+" chat(s) with new messages":"Chat privately with one person","dm",US.dm.length),card("👥","Group chat",(()=>{const gi=Object.values(ginvs).filter(v=>!bm[v.by]).length;return gi?"🔔 "+gi+" group request(s)"+(US.gr.length?" · 🔴 "+US.gr.length+" new":""):(US.gr.length?"🔴 "+US.gr.length+" group(s) with new messages":"The All group & your own groups")})(),"group",US.gr.length),card("👤","Profile","Name, password & account","profile"));
   h.append(row);app.append(top,h);
 }
 function renderMain(){
@@ -435,7 +439,7 @@ function renderMain(){
     if(sentImg)m.img=sentImg;
     if(rp)m.reply={id:rp.id,name:rp.name,text:(rp.text||"📷 Photo").slice(0,80),grp:!!rp.grp};
     try{
-      if(mode==="group"){if(creating)return;if(gid==="all")await db.collection("group").add(m);else{m.gid=gid;await db.collection("gmsg").add(m)}}
+      if(mode==="group"){if(creating)return;if(gid==="all")await db.collection("group").add(m);else{m.gid=gid;await db.collection("gmsg").add(m)}bumpGroup(gid,m)}
       else{const key=[me.id,peer].sort().join("_");
         if(peer!==me.id&&dmState()==="none")await db.collection("conv").doc(key).set({status:"pending",starter:me.id,users:[me.id,peer],ts:Date.now()});
         m.pair=key;m.users=[me.id,peer];await db.collection("dm").add(m)}
@@ -446,7 +450,7 @@ function renderMain(){
   send.append(at,mic,pb,fi,inp,sb);chat.append(head,pbar,sbar,box,ty,rb,send);main.append(side,chat);app.append(top,main);drawTyping();drawReply();
   drawSide();drawMsgs();
 }
-function drawSide(){
+function drawSide(){updateBadge();
   const s=document.getElementById("side");if(!s)return;
   s.textContent="";
   if(mode==="group"){
@@ -470,9 +474,9 @@ function drawSide(){
     s.append(el("h4",null,"Groups"));
     const items=[["all","All",null]].concat(Object.entries(groups).sort((x,y)=>x[1].name.localeCompare(y[1].name)).map(([id,g])=>[id,g.name,g]));
     items.forEach(([id,name,g])=>{
-      const u=el("div","u"+(!creating&&gid===id?" sel":"")),av=g?avatarOf(name,null,g):avatar(name);
+      const u=el("div","u"+(!creating&&gid===id?" sel":"")+(gUnread(id)?" unread":"")),av=g?avatarOf(name,null,g):avatar(name);
       if(id==="all")av.textContent="🌐";
-      u.append(av,el("span",null,name+(g?" · "+g.members.length:"")));
+      u.append(av,el("span",null,name+(g?" · "+g.members.length:"")));if(gUnread(id))u.append(el("span","ud"));
       u.onclick=()=>{creating=false;managing=false;gid=id;openChat();drawSide()};
       s.append(u);
     });
@@ -494,8 +498,8 @@ function drawSide(){
     rec.forEach(id=>s.append(mk(id)));
     if(!rec.length)s.append(el("h4",null,"No recent chats yet. Open “All accounts” to start one."));
   }else{
-    const rest=Object.entries(accts).filter(([id])=>id!==me.id).sort((x,y)=>x[1].localeCompare(y[1]));
-    s.append(el("h4",null,rest.length+" account"+(rest.length===1?"":"s")));
+    const rest=Object.entries(accts).filter(([id])=>id!==me.id&&!rec.includes(id)).sort((x,y)=>x[1].localeCompare(y[1]));
+    s.append(el("h4",null,rest.length?rest.length+" account"+(rest.length===1?"":"s"):"Everyone is already in Recents."));
     rest.forEach(([id])=>s.append(mk(id)));
   }
 }
@@ -632,12 +636,37 @@ function blockCard(){
   b.onclick=async()=>{b.disabled=true;try{await db.collection("blocks").doc(me.id+"_"+peer).delete()}catch(x){b.disabled=false}};
   r.append(b);c.append(r);return c;
 }
+function bumpGroup(id,m){try{(id==="all"?db.collection("meta").doc("all"):db.collection("groups").doc(id)).set({lastTs:m.ts,lastFrom:m.from},{merge:true}).catch(()=>{})}catch(e){}}
+function gInfo(id){if(id==="all")return ginfoAll;const g=groups[id];return g&&g.lastTs?{ts:g.lastTs,from:g.lastFrom}:null}
+function gUnread(id){const i=gInfo(id);if(!i||!i.ts||!me||i.from===me.id||bm[i.from])return false;if(mode==="group"&&gid===id&&!document.hidden&&!creating&&!managing)return false;return i.ts>Math.max(gRead[id]||0,readBase)}
+function unreadSummary(){if(!me)return{dm:[],gr:[],n:0};const dm=Object.keys(lastIn).filter(isUnread),gr=["all",...Object.keys(groups)].filter(gUnread);return{dm,gr,n:dm.length+gr.length}}
+function grpActivity(id,info){
+  if(!info||!info.ts||!me)return;
+  const prev=gNotified[id];gNotified[id]=Math.max(prev||0,info.ts);
+  if(prev==null||info.ts<=prev||info.from===me.id||bm[info.from])return;
+  if(mode==="group"&&gid===id)return;
+  notify(id==="all"?"All":(groups[id]?groups[id].name:"Group"),"New message");
+}
+function openFirstUnread(){
+  const US=unreadSummary();let best=null;
+  US.dm.forEach(id=>{const t=lastIn[id]||0;if(!best||t>best.t)best={k:"dm",id,t}});
+  US.gr.forEach(id=>{const i=gInfo(id),t=i?i.ts:0;if(!best||t>best.t)best={k:"g",id,t}});
+  if(!best)return;
+  creating=false;managing=false;
+  if(best.k==="dm"){mode="dm";peer=best.id}else{mode="group";gid=best.id}
+  renderMain();openChat();
+}
 function updateBadge(){
-  try{
-    const n=me?Object.keys(lastIn).filter(isUnread).length:0;
-    if(n>0&&navigator.setAppBadge)Promise.resolve(navigator.setAppBadge(n)).catch(()=>{});
-    else if(navigator.clearAppBadge)Promise.resolve(navigator.clearAppBadge()).catch(()=>{});
-  }catch(e){}
+  const US=unreadSummary(),n=US.n;
+  try{if(n>0&&navigator.setAppBadge)Promise.resolve(navigator.setAppBadge(n)).catch(()=>{});else if(navigator.clearAppBadge)Promise.resolve(navigator.clearAppBadge()).catch(()=>{})}catch(e){}
+  document.title=n>0?"("+n+") "+T0:T0;
+  let nb=document.getElementById("nbar");
+  if(n>0&&!admin){
+    if(!nb){nb=el("div","nbar");nb.id="nbar";nb.onclick=openFirstUnread;document.body.append(nb)}
+    nb.textContent="🔔 "+[US.dm.length?US.dm.length+" chat"+(US.dm.length>1?"s":""):"",US.gr.length?US.gr.length+" group"+(US.gr.length>1?"s":""):""].filter(Boolean).join(" · ")+" with new messages";
+  }else if(nb)nb.remove();
+  const sig=n+"|"+US.dm.join()+"|"+US.gr.join();
+  if(me&&!mode&&!admin&&sig!==homeSig){homeSig=sig;renderHome()}else homeSig=sig;
 }
 function isUnread(id){const t=lastIn[id];if(!t||bm[id]||id===(me&&me.id))return false;if(mode==="dm"&&peer===id&&!document.hidden)return false;return t>Math.max(myReads[id]||0,readBase)}
 function prevText(m){return m.text||(m.img?"📷 Photo":m.aud?"🎤 Voice message":m.poll?"📊 Poll: "+m.poll.q:"")}
@@ -652,7 +681,7 @@ function drawPin(){
 }
 function showAnn(l){const old=document.getElementById("annb");if(old)old.remove();const b=el("div","annb");b.id="annb";b.append(el("span",null,"📢 "+(l.text||"")));const x=el("button",null,"OK");x.onclick=()=>{try{localStorage.setItem("annSeen",l.id)}catch(e){}b.remove()};b.append(x);document.body.append(b)}
 async function postRaw(m){
-  if(mode==="group"){if(!canPostGroup())return false;if(gid==="all")await db.collection("group").add(m);else{m.gid=gid;await db.collection("gmsg").add(m)}return true}
+  if(mode==="group"){if(!canPostGroup())return false;if(gid==="all")await db.collection("group").add(m);else{m.gid=gid;await db.collection("gmsg").add(m)}bumpGroup(gid,m);return true}
   if(mode==="dm"&&peer){if(!canSend())return false;const key=[me.id,peer].sort().join("_");
     if(peer!==me.id&&dmState()==="none")await db.collection("conv").doc(key).set({status:"pending",starter:me.id,users:[me.id,peer],ts:Date.now()});
     m.pair=key;m.users=[me.id,peer];await db.collection("dm").add(m);return true}
@@ -707,7 +736,7 @@ function forwardPicker(m){
 function fwdBody(m){const x={from:me.id,fromName:me.name,text:m.text||"",ts:Date.now(),fwd:true};if(m.img)x.img=m.img;if(m.aud){x.aud=m.aud;x.dur=m.dur||0}return x}
 async function fwdGroup(id,m){
   if(id!=="all"){const g=groups[id];if(!g)return"Group not found.";if(g.announce&&g.owner!==me.id)return"Only the owner can send messages in this group."}
-  const x=fwdBody(m);if(id==="all")await db.collection("group").add(x);else{x.gid=id;await db.collection("gmsg").add(x)}
+  const x=fwdBody(m);if(id==="all")await db.collection("group").add(x);else{x.gid=id;await db.collection("gmsg").add(x)}bumpGroup(id,x);
 }
 async function fwdDm(id,m){
   if(bm[id]||bme[id])return"You can’t message this person.";
@@ -732,6 +761,10 @@ function drawReply(){
   const x=el("button",null,"✕");x.onclick=()=>{replyTo=null;pendingImg=null;drawReply()};r.append(x);
 }
 function markRead(){
+  if(mode==="group"&&!creating&&!managing&&!document.hidden&&db&&me&&(gid==="all"||groups[gid])){
+    const last=msgs.reduce((a,m)=>Math.max(a,m.ts||0),0);
+    if(last>(gMyReadSent[gid]||0)){gMyReadSent[gid]=last;db.collection("reads").doc("g_"+gid).set({[me.id]:last},{merge:true}).catch(()=>{})}
+    return}
   if(mode!=="dm"||!peer||peer===me.id||document.hidden||!db||dmState()!=="ok")return;
   const last=msgs.reduce((a,m)=>Math.max(a,m.ts||0),0);
   if(last>myReadSent){myReadSent=last;db.collection("reads").doc([me.id,peer].sort().join("_")).set({[me.id]:last},{merge:true}).catch(()=>{})}
@@ -773,7 +806,7 @@ function toolBtns(){
   bl.onclick=()=>{notifOn=!notifOn;try{localStorage.setItem("notif",notifOn?"1":"0")}catch(e){}bl.textContent=notifOn?"🔔":"🔕";if(notifOn){askNotif();beep()}};
   return[th,bl];
 }
-function stopRecents(){nFirst=true;annFirst=true;lastIn={};updateBadge();{const ab=document.getElementById("annb");if(ab)ab.remove()}lastIn={};myReads={};recUnsubs.forEach(u=>u());recUnsubs=[];if(grpUnsub){grpUnsub();grpUnsub=null}}
+function stopRecents(){nFirst=true;annFirst=true;ginfoAll=null;gRead={};gNotified={};gMyReadSent={};lastIn={};updateBadge();{const ab=document.getElementById("annb");if(ab)ab.remove()}lastIn={};myReads={};recUnsubs.forEach(u=>u());recUnsubs=[];if(grpUnsub){grpUnsub();grpUnsub=null}}
 function ensureLive(){
   if(!db||!me||recUnsubs.length||grpUnsub)return;
   const h=sn=>{let ch=false;sn.docs.forEach(d=>{const m=d.data(),o=m.pair?m.pair.split("_").find(x=>x!==me.id):null;if(o&&(!recents[o]||recents[o]<m.ts)){recents[o]=m.ts;ch=true}});if(ch)drawSide()};
@@ -783,14 +816,15 @@ function ensureLive(){
     notify(accts[m.from]||m.fromName||"New message",pending?"sent you a message request":(prevText(m)))})};
   recUnsubs=[db.collection("dm").where("from","==",me.id).onSnapshot(h,()=>{}),db.collection("dm").where("users","array-contains",me.id).onSnapshot(h2,()=>{})];
   try{const k="rb_"+me.id;let b=+localStorage.getItem(k);if(!b){b=Date.now();localStorage.setItem(k,b)}readBase=b}catch(e){readBase=0}
-  recUnsubs.push(db.collection("reads").where(me.id,">",0).onSnapshot(sn=>{myReads={};sn.docs.forEach(d=>{const o=d.id.split("_").find(x=>x!==me.id),v=d.data()[me.id];if(o)myReads[o]=v});drawSide();updateBadge()},()=>{}));
+  recUnsubs.push(db.collection("reads").where(me.id,">",0).onSnapshot(sn=>{myReads={};gRead={};sn.docs.forEach(d=>{const v=d.data()[me.id];if(d.id.startsWith("g_")){gRead[d.id.slice(2)]=v;return}const o=d.id.split("_").find(x=>x!==me.id);if(o)myReads[o]=v});drawSide();updateBadge()},()=>{}));
   recUnsubs.push(db.collection("accounts").doc(me.id).onSnapshot(d=>{if(d.exists&&d.data().banned){alert("Your account has been suspended by the admin.");me=null;peer=null;mode=null;saveMe();stopChat();render()}},()=>{}));
   recUnsubs.push(db.collection("group").where("admin","==",true).onSnapshot(sn=>{const l=sn.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.ts-a.ts)[0];if(!l)return;let seen="";try{seen=localStorage.getItem("annSeen")||""}catch(e){}if(l.id===seen)return;if(annFirst)annFirst=false;else notify("📢 Admin",l.text||"");showAnn(l)},()=>{}));
+  recUnsubs.push(db.collection("meta").doc("all").onSnapshot(d=>{ginfoAll=d.exists?{ts:d.data().lastTs||0,from:d.data().lastFrom}:null;grpActivity("all",ginfoAll);drawSide();updateBadge()},()=>{}));
   recUnsubs.push(db.collection("blocks").where("by","==",me.id).onSnapshot(sn=>{bm={};sn.docs.forEach(d=>bm[d.data().target]=1);drawSide();if(mode)drawMsgs()},()=>{}));
   recUnsubs.push(db.collection("blocks").where("target","==",me.id).onSnapshot(sn=>{bme={};sn.docs.forEach(d=>bme[d.data().by]=1);drawSide();if(mode)drawMsgs()},()=>{}));
   recUnsubs.push(db.collection("conv").where("users","array-contains",me.id).onSnapshot(sn=>{convs={};sn.docs.forEach(d=>convs[d.id]=d.data());drawSide()},()=>{}));
   recUnsubs.push(db.collection("ginv").where("to","==",me.id).onSnapshot(sn=>{ginvs={};sn.docs.forEach(d=>ginvs[d.id]=d.data());if(!mode&&me&&!admin)render();else drawSide()},()=>{}));
-  grpUnsub=db.collection("groups").where("members","array-contains",me.id).onSnapshot(sn=>{groups={};sn.docs.forEach(d=>groups[d.id]=d.data());if(mode==="group"&&gid!=="all"&&!creating&&!groups[gid]){gid="all";managing=false;openChat()}drawSide();drawHead()},()=>{});
+  grpUnsub=db.collection("groups").where("members","array-contains",me.id).onSnapshot(sn=>{groups={};sn.docs.forEach(d=>groups[d.id]=d.data());Object.keys(groups).forEach(id=>grpActivity(id,{ts:groups[id].lastTs||0,from:groups[id].lastFrom}));if(mode==="group"&&gid!=="all"&&!creating&&!groups[gid]){gid="all";managing=false;openChat()}drawSide();drawHead()},()=>{});
 }
 function drawHead(){
   const h=document.getElementById("head");if(!h)return;
