@@ -159,6 +159,7 @@ button.danger{background:linear-gradient(135deg,#ef4444,#b91c1c)}
 .mp{display:none;background:transparent;padding:0;box-shadow:none;margin-left:6px;flex:none}.mp .av{width:32px;height:32px}
 .nbar{top:calc(env(safe-area-inset-top,0px) + 8px)}
 @media(max-width:700px){.side{width:100%;padding:0}.mp{display:inline-flex}}
+.cr .pn{display:none;padding:2px 8px;font-size:11px;background:var(--bg);color:var(--mu);box-shadow:none;border-radius:8px;flex:none}.cr:hover .pn{display:inline-block}
 </style></head><body><div id="app"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -168,7 +169,7 @@ const LOGO="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAACgCAIAAAAErfB6AA
 function miniLogo(){const i=el("img");i.src=LOGO;i.alt="";i.style.cssText="width:34px;height:34px;border-radius:10px;flex:none;background:#000";return i}
 let db=null,me=null,accts={},mode=null,peer=null,unsub=null,msgs=[],authMode="login",gid="all",creating=false,groups={},recents={},recUnsubs=[],grpUnsub=null,managing=false,conv=null,bm={},bme={},convs={},convUnsub=null,msgsLoaded=false,convLoaded=false,ginvs={};
 const T0=document.title;
-let selMsg=null,replyTo=null,pendingImg=null,searchQ="",searching=false,peerRead=0,myReadSent=0,rdUnsub=null,tyUnsub=null,tyData={},lastTy=0,plast={},unseen=0,nFirst=true,keepScroll=null,lastIn={},myReads={},readBase=0,annFirst=true,sideTab="recent",ginfoAll=null,gRead={},gNotified={},gMyReadSent={},homeSig="",mobChat=false,sideView="chats",sideQ="",lastDm={},notifOn=(()=>{try{return localStorage.getItem("notif")!=="0"}catch(e){return true}})();
+let selMsg=null,replyTo=null,pendingImg=null,searchQ="",searching=false,peerRead=0,myReadSent=0,rdUnsub=null,tyUnsub=null,tyData={},lastTy=0,plast={},unseen=0,nFirst=true,keepScroll=null,lastIn={},myReads={},readBase=0,annFirst=true,sideTab="recent",ginfoAll=null,gRead={},gNotified={},gMyReadSent={},homeSig="",mobChat=false,sideView="chats",sideQ="",lastDm={},pins=[],notifOn=(()=>{try{return localStorage.getItem("notif")!=="0"}catch(e){return true}})();
 try{const th=localStorage.getItem("theme");if(th)document.documentElement.dataset.theme=th}catch(e){}
 function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 async function sha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
@@ -489,13 +490,26 @@ function renderMain(){
 drawTyping();drawReply();
   drawSide();drawMsgs();
 }
+function togglePin(key){
+  const FV=firebase.firestore.FieldValue,on=pins.includes(key);
+  pins=on?pins.filter(x=>x!==key):[...pins,key];drawSide();drawHead();
+  db.collection("prefs").doc(me.id).set({pins:on?FV.arrayRemove(key):FV.arrayUnion(key)},{merge:true}).catch(()=>{});
+}
+function pinMenu(key,pinned){
+  const o=el("div","ov"),c=el("div","pc");c.style.cssText="width:min(300px,90%)";c.onclick=e=>e.stopPropagation();
+  const b=el("button",null,pinned?"Unpin chat":"📌 Pin chat"),x=el("button","ghost","Cancel");
+  b.onclick=()=>{o.remove();togglePin(key)};x.onclick=()=>o.remove();
+  c.append(b,x);o.append(c);o.onclick=()=>o.remove();document.body.append(o);
+}
 function fmtT(ts){if(!ts)return"";const d=new Date(ts),n=new Date();if(d.toDateString()===n.toDateString())return hm(ts);const y=new Date(n);y.setDate(n.getDate()-1);if(d.toDateString()===y.toDateString())return"Yesterday";return d.toLocaleDateString([],{day:"numeric",month:"short"})}
 function chatRow(o){
   const u=el("div","cr"+(o.sel?" sel":"")+(o.unread?" unread":""));
   const mid=el("div","ct2"),t=el("div","crt"),bt=el("div","crb");
-  t.append(el("span","nm2",o.name),el("span","tm",fmtT(o.ts)));
+  t.append(el("span","nm2",o.name),el("span","tm",(o.pinned?"📌 ":"")+fmtT(o.ts)));
   bt.append(el("span","pv",o.pv||""));if(o.unread)bt.append(el("span","dot2"));
-  mid.append(t,bt);u.append(o.av,mid);u.onclick=o.click;return u;
+  mid.append(t,bt);u.append(o.av,mid);u.onclick=o.click;
+  if(o.key){const pn=el("button","pn",o.pinned?"Unpin":"Pin");pn.title=o.pinned?"Unpin chat":"Pin chat";pn.onclick=e=>{e.stopPropagation();togglePin(o.key)};bt.append(pn);u.oncontextmenu=e=>{e.preventDefault();pinMenu(o.key,o.pinned)}}
+  return u;
 }
 function openDm(id){sideView="chats";sideQ="";const i2=document.getElementById("sq");if(i2)i2.value="";mode="dm";peer=id;creating=false;managing=false;openChat();drawSide();setMob(true)}
 function openGrp(id){mode="group";peer=null;gid=id;creating=false;managing=false;openChat();drawSide();setMob(true)}
@@ -536,14 +550,14 @@ function drawSide(){updateBadge();
     const c=convs[[me.id,id].sort().join("_")],req=reqIds.has(id);
     if(!req&&c&&c.status!=="accepted"&&c.starter!==me.id)return;
     const ld=lastDm[id],ts=req?(lastIn[id]||(c&&c.ts)||0):(ld?ld.ts:(recents[id]||0));
-    items.push({ts,name,av:clickable(avatar(isMe?me.name:name,null,id),id),pv:req?"🔔 Wants to message you":(ld?(ld.mine?"You: ":"")+ld.txt:""),unread:req||isUnread(id),sel:mode==="dm"&&peer===id,click:()=>openDm(id)});
+    items.push({ts,name,key:id,pinned:pins.includes(id),av:clickable(avatar(isMe?me.name:name,null,id),id),pv:req?"🔔 Wants to message you":(ld?(ld.mine?"You: ":"")+ld.txt:""),unread:req||isUnread(id),sel:mode==="dm"&&peer===id,click:()=>openDm(id)});
   });
   [["all","All",null],...Object.entries(groups).map(([id,g])=>[id,g.name,g])].forEach(([id,name,g])=>{
     if(!match(name))return;
     const info=gInfo(id),av=g?avatarOf(name,null,g):avatar(name);if(id==="all")av.textContent="🌐";
-    items.push({ts:info?info.ts:0,name,av,pv:info?(info.from===me.id?"You: ":(info.name?info.name+": ":""))+(info.txt||""):(g?g.members.length+" members":"Everyone"),unread:gUnread(id),sel:mode==="group"&&!creating&&gid===id,click:()=>openGrp(id)});
+    items.push({ts:info?info.ts:0,name,av,key:id,pinned:pins.includes(id),pv:info?(info.from===me.id?"You: ":(info.name?info.name+": ":""))+(info.txt||""):(g?g.members.length+" members":"Everyone"),unread:gUnread(id),sel:mode==="group"&&!creating&&gid===id,click:()=>openGrp(id)});
   });
-  items.sort((x,y)=>(y.ts-x.ts)||x.name.localeCompare(y.name));
+  items.sort((x,y)=>(Number(!!y.pinned)-Number(!!x.pinned))||(y.ts-x.ts)||x.name.localeCompare(y.name));
   items.forEach(o=>s.append(chatRow(o)));
   if(!items.length&&!gi.length)s.append(el("h4",null,q?"No matching chats.":"No chats yet. Tap ＋ to start one."));
 }
@@ -851,7 +865,7 @@ function toolBtns(){
   return[th,bl];
 }
 function setMob(v){mobChat=v;const m=document.querySelector(".main");if(m)m.className="main "+(v?"showchat":"showlist");app.classList.toggle("mobchat",v)}
-function stopRecents(){nFirst=true;annFirst=true;lastDm={};sideView="chats";sideQ="";ginfoAll=null;gRead={};gNotified={};gMyReadSent={};lastIn={};updateBadge();{const ab=document.getElementById("annb");if(ab)ab.remove()}lastIn={};myReads={};recUnsubs.forEach(u=>u());recUnsubs=[];if(grpUnsub){grpUnsub();grpUnsub=null}}
+function stopRecents(){nFirst=true;annFirst=true;pins=[];lastDm={};sideView="chats";sideQ="";ginfoAll=null;gRead={};gNotified={};gMyReadSent={};lastIn={};updateBadge();{const ab=document.getElementById("annb");if(ab)ab.remove()}lastIn={};myReads={};recUnsubs.forEach(u=>u());recUnsubs=[];if(grpUnsub){grpUnsub();grpUnsub=null}}
 function ensureLive(){
   if(!db||!me||recUnsubs.length||grpUnsub)return;
   const h=sn=>{let ch=false;sn.docs.forEach(d=>{const m=d.data();if(!m||!m.pair)return;const o=m.pair.split("_").find(x=>x!==me.id)||me.id;
@@ -864,6 +878,7 @@ function ensureLive(){
   recUnsubs=[db.collection("dm").where("from","==",me.id).onSnapshot(h,()=>{}),db.collection("dm").where("users","array-contains",me.id).onSnapshot(h2,()=>{})];
   try{const k="rb_"+me.id;let b=+localStorage.getItem(k);if(!b){b=Date.now();localStorage.setItem(k,b)}readBase=b}catch(e){readBase=0}
   recUnsubs.push(db.collection("reads").where(me.id,">",0).onSnapshot(sn=>{myReads={};gRead={};sn.docs.forEach(d=>{const v=d.data()[me.id];if(d.id.startsWith("g_")){gRead[d.id.slice(2)]=v;return}const o=d.id.split("_").find(x=>x!==me.id);if(o)myReads[o]=v});drawSide();updateBadge()},()=>{}));
+  recUnsubs.push(db.collection("prefs").doc(me.id).onSnapshot(d=>{pins=d.exists?(d.data().pins||[]):[];drawSide();drawHead()},()=>{}));
   recUnsubs.push(db.collection("accounts").doc(me.id).onSnapshot(d=>{if(d.exists&&d.data().banned){alert("Your account has been suspended by the admin.");me=null;peer=null;mode=null;saveMe();stopChat();render()}},()=>{}));
   recUnsubs.push(db.collection("group").where("admin","==",true).onSnapshot(sn=>{const l=sn.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.ts-a.ts)[0];if(!l)return;let seen="";try{seen=localStorage.getItem("annSeen")||""}catch(e){}if(l.id===seen)return;if(annFirst)annFirst=false;else notify("📢 Admin",l.text||"");showAnn(l)},()=>{}));
   recUnsubs.push(db.collection("meta").doc("all").onSnapshot(d=>{ginfoAll=d.exists?{ts:d.data().lastTs||0,from:d.data().lastFrom,txt:d.data().lastTxt,name:d.data().lastName}:null;grpActivity("all",ginfoAll);drawSide();updateBadge()},()=>{}));
@@ -888,7 +903,8 @@ function drawHead(){
   if(!creating&&!managing&&((mode==="group"&&(gid==="all"||groups[gid]))||(mode==="dm"&&peer&&accts[peer]))){
     const sb2=el("button","ghost","🔍");sb2.style.cssText="border:1px solid var(--bd);padding:6px 10px;font-size:14px;flex:none"+(h.querySelector("button")?"":";margin-left:auto");
     sb2.onclick=()=>{searching=!searching;const bar=document.getElementById("sbar");if(bar){bar.style.display=searching?"block":"none";const i=bar.querySelector("input");if(!searching){searchQ="";i.value=""}else i.focus()}drawMsgs()};
-    h.append(sb2)}
+    h.append(sb2);
+    {const key=mode==="dm"?peer:gid,pb2=el("button","ghost",pins.includes(key)?"Unpin 📌":"📌");pb2.style.cssText="border:1px solid var(--bd);padding:6px 10px;font-size:13px;flex:none";pb2.title="Pin or unpin this chat";pb2.onclick=()=>togglePin(key);h.append(pb2)}}
   {const mp=el("button","mp");mp.append(myAv());h.append(mp)}
   drawPin();
 }
