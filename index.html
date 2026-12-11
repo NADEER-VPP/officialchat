@@ -6,10 +6,20 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Official Chat">
+<meta name="apple-mobile-web-app-title" content="OFFICIAL CHAT">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
 <title>OFFICIAL CHAT</title>
+<meta name="description" content="Official Chat is a simple chat app for private messages and group chats. Send photos and voice messages, create groups and stay connected.">
+<link rel="canonical" href="https://officialchat.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="OFFICIAL CHAT">
+<meta property="og:title" content="OFFICIAL CHAT">
+<meta property="og:description" content="Official Chat is a simple chat app for private messages and group chats. Send photos and voice messages, create groups and stay connected.">
+<meta property="og:url" content="https://officialchat.vercel.app/">
+<meta property="og:image" content="https://officialchat.vercel.app/icon-512.png">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"OFFICIAL CHAT","alternateName":"OfficialChat","url":"https://officialchat.vercel.app/","description":"Official Chat is a simple chat app for private messages and group chats. Send photos and voice messages, create groups and stay connected."}</script>
 <style>
 :root{--bg:#eef0fb;--card:#fff;--tx:#1e1b3a;--mu:#7b7f9e;--g1:#6366f1;--g2:#a855f7;--g3:#ec4899;--other:#fff;--sel:#ede9fe;--bd:#e4e6f5;--sh:0 4px 16px rgba(99,102,241,.15);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1020;--card:#1a1b33;--tx:#ececff;--mu:#9a9dc4;--other:#25264a;--sel:#2b2a56;--bd:#2c2d52;--sh:0 4px 16px rgba(0,0,0,.4);color-scheme:dark}}
@@ -1009,7 +1019,7 @@ if("serviceWorker" in navigator)window.addEventListener("load",()=>{navigator.se
   function hide(){if(bar){bar.remove();bar=null}}
   function show(){
     if(bar||standalone()||dismissed())return;
-    bar=el("div","inst");
+    bar=el("div","inst");bar.setAttribute("data-nosnippet","");
     const ic=el("img");ic.src="icon-192.png";ic.alt="";
     const t=el("div","it");t.append(el("b",null,"Install Official Chat"),el("span",null,dp?"Add to home screen for quick access":(ios?"Tap Share, then “Add to Home Screen”":"Open the browser menu (⋮), then tap “Install app” or “Add to Home screen”")));
     const lt=el("button","ghost","Later");lt.onclick=()=>{try{localStorage.setItem("instLater",Date.now())}catch(e){}hide()};
