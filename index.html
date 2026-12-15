@@ -197,8 +197,8 @@ function clickable(a,id){a.style.cursor="pointer";a.onclick=e=>{e.stopPropagatio
 function myAv(){const a=avatar(me.name,null,me.id);a.style.cursor="pointer";a.title="My profile";a.onclick=()=>{mode="profile";peer=null;stopChat();render()};return a}
 let pres={};let admin=false;let dbErr="";const ADMIN_HASH="941b61255830c6d0cd583636dbe78e9f6a85f89b548f2e47b67c04d3624abd8f";
 function isOn(id){return id===(me&&me.id)&&!!me||(!!presAt[id]&&Date.now()-presAt[id]<45000)}
-function beat(){if(db&&me)db.collection("presence").doc(me.id).set({ts:Date.now(),last:Date.now()}).catch(()=>{})}
-function goOffline(){if(db&&me)db.collection("presence").doc(me.id).set({ts:0,last:Date.now()}).catch(()=>{})}
+function beat(){if(db&&me)db.collection("presence").doc(me.id).set({ts:Date.now(),last:Date.now(),srv:firebase.firestore.FieldValue.serverTimestamp()}).catch(()=>{})}
+function goOffline(){if(db&&me)db.collection("presence").doc(me.id).set({ts:0,last:Date.now(),srv:firebase.firestore.FieldValue.serverTimestamp()}).catch(()=>{})}
 function hm(ts){const d=new Date(ts);return d.getHours().toString().padStart(2,"0")+":"+d.getMinutes().toString().padStart(2,"0")}
 try{const s=localStorage.getItem("chatme");if(s)me=JSON.parse(s)}catch(e){}
 function saveMe(){if(!me){stopRecents();recents={};groups={};gid="all";creating=false;managing=false;convs={};bm={};bme={};conv=null;ginvs={}}try{me?localStorage.setItem("chatme",JSON.stringify(me)):localStorage.removeItem("chatme")}catch(e){}}
@@ -242,7 +242,7 @@ function renderAuth(){
     finally{go.disabled=false}
   }
   go.onclick=submit;p.onkeydown=ev=>{if(ev.key==="Enter")submit()};
-  if(authMode==="admin"){p.placeholder="Admin password";f.append(p,e,go)}else f.append(n,p,e,go);w.append(f);app.append(w);
+  if(authMode==="admin"){p.placeholder="Admin password";f.append(p,e,go)}else f.append(n,p,e,go);if(authMode!=="admin"){const nt=el("small",null,"Accounts not used for 30 days are deleted automatically.");nt.style.cssText="text-align:center;color:var(--mu)";f.append(nt)}w.append(f);app.append(w);
 }
 
 async function verify(pw){const s=await db.collection("accounts").doc(me.id).get(),d=s.data();return d&&d.hash===await sha(d.salt+pw)?d:null}
@@ -388,6 +388,13 @@ async function renderAdmin(){
     renderAdmin();return"";
   }));
   const list=el("div","pc");list.append(el("h3",null,"All accounts"));w.append(list);
+  {const c=el("div","pc");c.append(el("h3",null,"🧹 Inactive accounts (30 days)"),el("small",null,"Accounts not used for 30 days are deleted automatically. The check runs at most once a day, when someone opens the app. The 30 days are counted from the day this feature first ran, for accounts with no earlier activity record. Messages they sent stay."));
+    const out=el("div");out.style.cssText="font-size:14px;margin-top:6px;overflow-wrap:anywhere";
+    const b1=el("button","ghost","Preview"),b2=el("button",null,"Run cleanup now");let pend=null;
+    b1.onclick=async()=>{b1.disabled=true;out.textContent="Checking…";try{const r=await inactiveList();pend=r;out.textContent=r.out.length?"Would delete "+r.out.length+": "+r.out.map(x=>x.name).join(", "):"No inactive accounts right now. Counting started on "+new Date(r.start).toLocaleDateString()+".";b2.textContent=r.out.length?"Confirm: delete "+r.out.length+" account(s)":"Run cleanup now"}catch(x){out.textContent="Error: "+(x&&x.message||x)}b1.disabled=false};
+    b2.onclick=async()=>{b2.disabled=true;try{if(!pend||!pend.out.length){await b1.onclick();if(!pend||!pend.out.length){b2.disabled=false;return}b2.disabled=false;return}
+      const n=await deleteInactive(pend.out,pend.now);out.textContent="✓ Deleted "+n+" account(s).";pend=null;b2.textContent="Run cleanup now";renderAdmin()}catch(x){out.textContent="Error: "+(x&&x.message||x)}b2.disabled=false};
+    c.append(out,b1,b2);w.append(c)}
   w.append(sec("📢 Announcement to everyone",[["Write the announcement…"]],"Send to everyone",false,async v=>{const t=v[0].trim();if(!t)return"Write something first.";{const am={from:"admin",fromName:"📢 Admin",text:t,ts:Date.now(),admin:true};await db.collection("group").add(am);bumpGroup("all",am)}return"✓ Sent. Everyone sees it as a banner."}));
   {const sl=el("div","pc");sl.append(el("h3",null,"📊 Statistics"));const sb3=el("button",null,"Load statistics"),so=el("div");so.style.cssText="font-size:14px;line-height:1.8";
     sb3.onclick=async()=>{sb3.disabled=true;so.textContent="Loading…";try{
@@ -883,6 +890,49 @@ function toolBtns(){
   return[th,bl];
 }
 function setMob(v){mobChat=v;const m=document.querySelector(".main");if(m)m.className="main "+(v?"showchat":"showlist");app.classList.toggle("mobchat",v)}
+let cleanDone=false;
+function srvMs(v){return v&&v.toMillis?v.toMillis():0}
+async function serverNow(){
+  const ref=db.collection("meta").doc("cleanup");
+  await ref.set({srvNow:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+  const d=await ref.get(),data=d.data()||{};
+  return{ref,data,now:srvMs(data.srvNow)};
+}
+async function inactiveList(sn){
+  sn=sn||await serverNow();const{ref,data,now}=sn;
+  if(!now||Math.abs(now-Date.now())>10*60*1000)throw new Error("This device’s clock looks wrong, so the cleanup was skipped.");
+  let start=srvMs(data.startAt);
+  if(!start){start=now;await ref.set({startAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true})}
+  const[as,ps]=await Promise.all([db.collection("accounts").get(),db.collection("presence").get()]);
+  const seenMap={};ps.docs.forEach(d=>{const v=d.data()||{};seenMap[d.id]=v.srv?srvMs(v.srv):Math.max(v.last||0,v.ts||0)});
+  const LIM=30*864e5,out=[];
+  if(as.size)as.docs.forEach(d=>{const a=d.data()||{};if(me&&d.id===me.id)return;const seen=Math.max(seenMap[d.id]||0,a.ts||0,start);if(now-seen>=LIM)out.push({id:d.id,name:a.name||"?",alias:a.alias})});
+  return{out,now,start};
+}
+async function deleteInactive(list,now){
+  const LIM=30*864e5;let n=0;
+  for(const x of list){
+    try{
+      const pd=await db.collection("presence").doc(x.id).get();
+      if(pd.exists){const v=pd.data()||{},sv=v.srv?srvMs(v.srv):Math.max(v.last||0,v.ts||0);if(now-sv<LIM)continue}
+      if(x.alias)await db.collection("names").doc(x.alias).delete();
+      await db.collection("presence").doc(x.id).delete();
+      await db.collection("prefs").doc(x.id).delete();
+      await db.collection("accounts").doc(x.id).delete();n++;
+    }catch(e){}
+  }
+  return n;
+}
+async function autoCleanup(){
+  if(cleanDone||!db||!me)return;cleanDone=true;
+  try{
+    const sn=await serverNow();
+    if(sn.data.lastRunSrv&&sn.now-srvMs(sn.data.lastRunSrv)<864e5)return;
+    await sn.ref.set({lastRunSrv:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+    const r=await inactiveList(sn);
+    if(r.out.length)await deleteInactive(r.out,r.now);
+  }catch(e){}
+}
 function stopRecents(){nFirst=true;annFirst=true;pins=[];lastDm={};sideView="chats";sideQ="";ginfoAll=null;gRead={};gNotified={};gMyReadSent={};lastIn={};updateBadge();{const ab=document.getElementById("annb");if(ab)ab.remove()}lastIn={};myReads={};recUnsubs.forEach(u=>u());recUnsubs=[];if(grpUnsub){grpUnsub();grpUnsub=null}}
 function ensureLive(){
   if(!db||!me||recUnsubs.length||grpUnsub)return;
@@ -900,6 +950,7 @@ function ensureLive(){
   recUnsubs.push(db.collection("accounts").doc(me.id).onSnapshot(d=>{if(d.exists&&d.data().banned){alert("Your account has been suspended by the admin.");me=null;peer=null;mode=null;saveMe();stopChat();render()}},()=>{}));
   recUnsubs.push(db.collection("group").where("admin","==",true).onSnapshot(sn=>{const l=sn.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.ts-a.ts)[0];if(!l)return;let seen="";try{seen=localStorage.getItem("annSeen")||""}catch(e){}if(l.id===seen)return;if(annFirst)annFirst=false;else notify("📢 Admin",l.text||"");showAnn(l)},()=>{}));
   recUnsubs.push(db.collection("meta").doc("all").onSnapshot(d=>{ginfoAll=d.exists?{ts:d.data().lastTs||0,from:d.data().lastFrom,txt:d.data().lastTxt,name:d.data().lastName}:null;grpActivity("all",ginfoAll);drawSide();updateBadge()},()=>{}));
+  setTimeout(autoCleanup,10000);
   recUnsubs.push(db.collection("blocks").where("by","==",me.id).onSnapshot(sn=>{bm={};sn.docs.forEach(d=>bm[d.data().target]=1);drawSide();if(mode)drawMsgs()},()=>{}));
   recUnsubs.push(db.collection("blocks").where("target","==",me.id).onSnapshot(sn=>{bme={};sn.docs.forEach(d=>bme[d.data().by]=1);drawSide();if(mode)drawMsgs()},()=>{}));
   recUnsubs.push(db.collection("conv").where("users","array-contains",me.id).onSnapshot(sn=>{convs={};sn.docs.forEach(d=>convs[d.id]=d.data());drawSide()},()=>{}));
