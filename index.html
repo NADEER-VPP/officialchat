@@ -483,11 +483,13 @@ function renderMain(){
   const sbar=el("div","sbar"),si=el("input");si.placeholder="Search in this chat…";si.value=searchQ;si.oninput=()=>{searchQ=si.value.trim();drawMsgs()};sbar.id="sbar";sbar.style.display=searching?"block":"none";sbar.append(si);
   const pbar=el("div","pinbar");pbar.id="pinbar";pbar.style.display="none";
   const ty=el("div","typing");ty.id="typing";const rb=el("div","rbar");rb.id="rbar";rb.style.display="none";
-  const fi=el("input");fi.type="file";fi.accept="image/*";fi.style.display="none";
-  fi.onchange=async()=>{const f=fi.files[0];fi.value="";if(!f)return;try{pendingImg=await readChatImg(f);drawReply()}catch(x){alert(x.message)}};
+  const fi=el("input");fi.type="file";fi.accept="image/*";fi.style.display="none";fi.multiple=true;
+  fi.onchange=async()=>{const fs=[...fi.files].slice(0,5);fi.value="";if(!fs.length)return;try{const r=[];for(const f of fs)r.push(await readChatImg(f));pendingImg=r[0];pendingExtra=r.slice(1);drawReply()}catch(x){alert(x.message)}};
   const at=el("button","attach","📎");at.onclick=()=>fi.click();
   const mic=el("button","attach","🎤");mic.onclick=()=>toggleRec(mic);
   const pb=el("button","attach","📊");pb.id="pollbtn";pb.style.display="none";pb.onclick=pollForm;
+  const vo=el("button","attach","👁");vo.title="Send photo as view-once";vo.style.opacity=.5;vo.onclick=()=>{viewOnce=!viewOnce;vo.style.opacity=viewOnce?1:.5};
+  const eb=el("button","attach","😊");eb.onclick=()=>{const o=document.getElementById("epan");if(o){o.remove();return}const p=el("div","pc");p.id="epan";p.style.cssText="position:fixed;bottom:72px;left:8px;right:8px;max-width:340px;flex-direction:row;flex-wrap:wrap;gap:2px;z-index:40;max-height:190px;overflow:auto";"😀😁😂🤣😊😍😘😎🤔😢😭😡😮😴🥳🤗🙏👍👎👏🙌💪🔥🎉❤️💔💯✨🌹🎂☕🍕".match(/\p{Extended_Pictographic}\uFE0F?/gu).forEach(e=>{const b=el("button","ab",e);b.style.fontSize="22px";b.onclick=()=>{const q=document.getElementById("inp");q.setRangeText(e,q.selectionStart==null?q.value.length:q.selectionStart,q.selectionEnd==null?q.value.length:q.selectionEnd,"end");q.dispatchEvent(new Event("input"));q.focus()};p.append(b)});document.body.append(p)};
   const send=el("div","send"),inp=el("input");inp.id="inp";inp.placeholder="Type a message…";
   const sb=el("button",null,"➤");
   async function go(){
@@ -496,21 +498,23 @@ function renderMain(){
     if(mode==="dm"&&!peer)return;
     if(mode==="dm"&&!canSend())return;
     if(mode==="group"&&!canPostGroup())return;
-    inp.value="";
-    const sentImg=pendingImg,rp=replyTo;pendingImg=null;replyTo=null;drawReply();
+    inp.value="";try{const k=dkey();if(k)localStorage.removeItem(k)}catch(e){}
+    const ex=pendingExtra;pendingExtra=[];const sentImg=pendingImg,rp=replyTo;pendingImg=null;replyTo=null;drawReply();
     const m={from:me.id,fromName:me.name,text,ts:Date.now()};
     if(sentImg)m.img=sentImg;
+    const wasOnce=!!(sentImg&&viewOnce);if(wasOnce){m.once=true;viewOnce=false;vo.style.opacity=.5}
     if(rp)m.reply={id:rp.id,name:rp.name,text:(rp.text||"📷 Photo").slice(0,80),grp:!!rp.grp};
     try{
       if(mode==="group"){if(creating)return;if(gid==="all")await db.collection("group").add(m);else{m.gid=gid;await db.collection("gmsg").add(m)}bumpGroup(gid,m)}
       else{const key=[me.id,peer].sort().join("_");
         if(peer!==me.id&&dmState()==="none")await db.collection("conv").doc(key).set({status:"pending",starter:me.id,users:[me.id,peer],ts:Date.now()});
         m.pair=key;m.users=[me.id,peer];await db.collection("dm").add(m)}
-    }catch(x){inp.value=text;pendingImg=sentImg;replyTo=rp;drawReply()}
+      for(const im of ex){const m2={from:me.id,fromName:me.name,text:"",ts:Date.now(),img:im};if(wasOnce)m2.once=true;await postRaw(m2)}
+    }catch(x){inp.value=text;pendingImg=sentImg;pendingExtra=ex;replyTo=rp;drawReply()}
   }
   sb.onclick=go;inp.onkeydown=ev=>{if(ev.key==="Enter")go()};
   inp.oninput=()=>{if(db&&me&&Date.now()-lastTy>2500&&((mode==="group"&&!creating)||(mode==="dm"&&peer))){lastTy=Date.now();db.collection("typing").doc(chatKey()).set({[me.id]:Date.now()},{merge:true}).catch(()=>{})}};
-  send.append(at,mic,pb,fi,inp,sb);chat.append(head,pbar,sbar,box,ty,rb,send);main.append(side,chat);app.append(main);
+  send.append(at,mic,pb,vo,eb,fi,inp,sb);chat.append(head,pbar,sbar,box,ty,rb,send);main.append(side,chat);app.append(main);
   main.className="main "+(mobChat?"showchat":"showlist");app.classList.toggle("mobchat",mobChat);
 drawTyping();drawReply();
   drawSide();drawMsgs();
@@ -755,7 +759,14 @@ function updateBadge(){
 function isUnread(id){const t=lastIn[id];if(!t||bm[id]||id===(me&&me.id))return false;if(mode==="dm"&&peer===id&&!document.hidden)return false;return t>Math.max(myReads[id]||0,readBase)}
 function prevText(m){return m.text||(m.img?"📷 Photo":m.aud?"🎤 Voice message":m.poll?"📊 Poll: "+m.poll.q:"")}
 function isAdm(g){return !!g&&!!me&&(g.owner===me.id||(g.admins||[]).includes(me.id))}
-function addText(d,t){String(t).split(/(https?:\/\/[^\s<]+)/g).forEach((p,i)=>{if(i%2){const a=document.createElement("a");a.href=p;a.textContent=p;a.target="_blank";a.rel="noopener noreferrer";a.style.cssText="color:inherit;text-decoration:underline";a.onclick=e=>e.stopPropagation();d.append(a)}else if(p)d.append(document.createTextNode(p))})}
+function addText(d,t){String(t).split(/(https?:\/\/[^\s<]+|@[^\s@]+)/g).forEach((p,i)=>{if(!i%2&&0){}if(i%2){if(p[0]==="@"){const b=document.createElement("b");b.textContent=p;b.style.color="#f59e0b";d.append(b)}else{const a=document.createElement("a");a.href=p;a.textContent=p;a.target="_blank";a.rel="noopener noreferrer";a.style.cssText="color:inherit;text-decoration:underline";a.onclick=e=>e.stopPropagation();d.append(a)}}else if(p)d.append(document.createTextNode(p))})}
+let pendingExtra=[],viewOnce=false;
+const WALLS=["","linear-gradient(160deg,#d1fae5,#a7f3d0)","linear-gradient(160deg,#dbeafe,#bfdbfe)","linear-gradient(160deg,#fde68a,#fbcfe8)","linear-gradient(160deg,#1e1b4b,#0f172a)"];
+function applyWall(){let k=0;try{k=+localStorage.getItem("wall")||0}catch(e){}let st=document.getElementById("wallst");if(!st){st=document.createElement("style");st.id="wallst";document.head.append(st)}st.textContent=k?".msgs{background:"+WALLS[k]+" !important}":""}
+function wallBtn(){const b=el("button","lo","🖼");b.title="Chat wallpaper";b.onclick=()=>{let k=0;try{k=((+localStorage.getItem("wall")||0)+1)%WALLS.length;localStorage.setItem("wall",k)}catch(e){}applyWall()};return b}
+applyWall();
+function clrKey(){try{return me?"clr_"+me.id+"_"+chatKey():null}catch(e){return null}}
+function clrAt(){try{const k=clrKey();return k?+localStorage.getItem(k)||0:0}catch(e){return 0}}
 function dkey(){try{return me?"dr_"+me.id+"_"+chatKey():null}catch(e){return null}}
 document.addEventListener("input",e=>{if(e.target&&e.target.id==="inp"){const k=dkey();if(!k)return;try{e.target.value?localStorage.setItem(k,e.target.value):localStorage.removeItem(k)}catch(x){}}});
 function restoreDraft(){const i=document.getElementById("inp"),k=dkey();if(i&&k&&!i.value&&!i.disabled){try{i.value=localStorage.getItem(k)||""}catch(x){}}}
@@ -840,7 +851,7 @@ async function fwdDm(id,m){
 }
 function msgCol(){return mode==="group"?(gid==="all"?"group":"gmsg"):"dm"}
 function chatKey(){return mode==="group"?gid:[me.id,peer].sort().join("_")}
-function shown(){const q=searchQ.toLowerCase();return q?msgs.filter(m=>(m.text||"").toLowerCase().includes(q)):msgs}
+function shown(){const q=searchQ.toLowerCase();const cl=clrAt(),B=cl?msgs.filter(m=>(m.ts||0)>cl):msgs;return q?B.filter(m=>(m.text||"").toLowerCase().includes(q)):B}
 function canPostGroup(){if(mode!=="group")return true;if(creating||managing)return false;if(gid==="all")return true;const g=groups[gid];return!!g&&(!g.announce||isAdm(g))}
 function lastSeen(id){const t=plast[id];if(!t)return"Offline";const d=new Date(t),same=d.toDateString()===new Date().toDateString();return"Last seen "+(same?"today ":d.toLocaleDateString([],{day:"numeric",month:"short"})+" ")+hm(t)}
 function drawTyping(){const t=document.getElementById("typing");if(!t||!me)return;const names=Object.entries(tyData).filter(([id,v])=>id!==me.id&&typeof v==="number"&&tyAt[id]&&Date.now()-tyAt[id]<4500&&!bm[id]&&accts[id]).map(([id])=>accts[id]);t.textContent=names.length?names.join(", ")+(names.length>1?" are typing…":" is typing…"):""}
@@ -850,8 +861,8 @@ function drawReply(){
   if(!replyTo&&!pendingImg){r.style.display="none";return}
   r.style.display="flex";
   if(pendingImg){const im=el("img");im.src=pendingImg;r.append(im)}
-  r.append(el("span",null,replyTo?"↩ Replying to "+replyTo.name+": "+(replyTo.text||"📷 Photo"):"Photo ready to send"));
-  const x=el("button",null,"✕");x.onclick=()=>{replyTo=null;pendingImg=null;drawReply()};r.append(x);
+  r.append(el("span",null,replyTo?"↩ Replying to "+replyTo.name+": "+(replyTo.text||"📷 Photo"):"Photo ready to send"+(pendingExtra.length?" (+"+pendingExtra.length+" more)":"")));
+  const x=el("button",null,"✕");x.onclick=()=>{replyTo=null;pendingImg=null;pendingExtra=[];drawReply()};r.append(x);
 }
 function markRead(){
   if(mode==="group"&&!creating&&!managing&&!document.hidden&&db&&me&&(gid==="all"||groups[gid])){
@@ -879,10 +890,11 @@ function actionBar(m,mine){
   const rp=el("button","ab","↩ Reply");rp.onclick=()=>{replyTo={id:m.id,name:m.fromName||accts[m.from]||"",text:m.text||""};selMsg=null;drawMsgs();drawReply();const i=document.getElementById("inp");if(i)i.focus()};a.append(rp);
   if(mine&&m.text){const ed=el("button","ab","✏ Edit");ed.onclick=()=>{const v=prompt("Edit message",m.text);selMsg=null;if(v!=null&&v.trim()&&v.trim()!==m.text)db.collection(msgCol()).doc(m.id).update({text:v.trim(),edited:true}).catch(()=>{});else drawMsgs()};a.append(ed)}
   if(mine){const dl=el("button","ab","🗑 Delete");dl.onclick=async()=>{if(!confirm("Delete this message?"))return;selMsg=null;try{await db.collection(msgCol()).doc(m.id).delete()}catch(x){}};a.append(dl)}
-  if(m.text||m.img||m.aud){const fw=el("button","ab","➡ Forward");fw.onclick=()=>{selMsg=null;drawMsgs();forwardPicker(m)};a.append(fw)}
+  if(!m.once&&(m.text||m.img||m.aud)){const fw=el("button","ab","➡ Forward");fw.onclick=()=>{selMsg=null;drawMsgs();forwardPicker(m)};a.append(fw)}
   if(canPin()){const pn=el("button","ab",m.pin?"📌 Unpin":"📌 Pin");pn.onclick=async()=>{selMsg=null;try{const col=db.collection(msgCol()),FV=firebase.firestore.FieldValue,bt=db.batch();msgs.filter(x=>x.pin&&x.id!==m.id).forEach(x=>bt.update(col.doc(x.id),{pin:FV.delete()}));bt.update(col.doc(m.id),m.pin?{pin:FV.delete()}:{pin:true});await bt.commit()}catch(x){}};a.append(pn)}
   if(mode==="group"&&!mine&&m.from&&m.from!=="admin"&&accts[m.from]){const pr=el("button","ab","💬 Reply privately");pr.onclick=()=>{const q={id:m.id,name:m.fromName||accts[m.from],text:m.text||prevText(m),grp:true};selMsg=null;mode="dm";peer=m.from;creating=false;managing=false;renderMain();openChat();setMob(true);replyTo=q;drawReply();const i=document.getElementById("inp");if(i)i.focus()};a.append(pr)}
-  if(m.id&&(m.text||m.img)){const on=getStars().some(x=>x.id===m.id),sb=el("button","ab",on?"⭐ Unstar":"⭐ Star");sb.onclick=()=>{selMsg=null;const l=getStars().filter(x=>x.id!==m.id);if(!on)l.push({id:m.id,name:m.fromName||accts[m.from]||"",text:prevText(m),ts:m.ts||Date.now()});setStars(l);drawMsgs()};a.append(sb)}
+  if(m.id&&!m.once&&(m.text||m.img)){const on=getStars().some(x=>x.id===m.id),sb=el("button","ab",on?"⭐ Unstar":"⭐ Star");sb.onclick=()=>{selMsg=null;const l=getStars().filter(x=>x.id!==m.id);if(!on)l.push({id:m.id,name:m.fromName||accts[m.from]||"",text:prevText(m),ts:m.ts||Date.now()});setStars(l);drawMsgs()};a.append(sb)}
+  {const cl=el("button","ab","🧹 Clear chat (for me)");cl.onclick=()=>{if(!confirm("Clear this chat on your device? Others still see their messages."))return;const k=clrKey();try{if(k)localStorage.setItem(k,String(Date.now()))}catch(e){}selMsg=null;drawMsgs()};a.append(cl)}
   return a;
 }
 let ac=null;
@@ -898,7 +910,7 @@ function toolBtns(){
   th.onclick=()=>{const n=dark()?"light":"dark";document.documentElement.dataset.theme=n;try{localStorage.setItem("theme",n)}catch(e){}th.textContent=n==="dark"?"☀️":"🌙"};
   const bl=el("button","lo",notifOn?"🔔":"🔕");bl.title="Sound & notifications";
   bl.onclick=()=>{notifOn=!notifOn;try{localStorage.setItem("notif",notifOn?"1":"0")}catch(e){}bl.textContent=notifOn?"🔔":"🔕";if(notifOn){askNotif();beep()}};
-  return[th,bl,starBtn()];
+  return[th,bl,starBtn(),wallBtn()];
 }
 function setMob(v){mobChat=v;const m=document.querySelector(".main");if(m)m.className="main "+(v?"showchat":"showlist");app.classList.toggle("mobchat",v)}
 let cleanDone=false;
@@ -1012,7 +1024,7 @@ function drawMsgs(){
     if(m.admin)d.classList.add("adm");
     if(m.fwd)d.append(el("div","fw","↪ Forwarded"));
     if(m.reply){const q=el("div","rq");q.append(el("b",null,(m.reply.grp?"Group · ":"")+(m.reply.name||"")),el("span",null,m.reply.text||""));d.append(q)}
-    if(m.img){const im=el("img","mi");im.src=m.img;im.onclick=e=>{e.stopPropagation();openImg(m.img)};d.append(im)}
+    if(m.once){const v=m.viewed||{},mm=m.from===me.id,done=!!v[me.id]||(!mm&&!m.img);const ob=el("button","ab",mm?"👁 View-once photo"+(Object.keys(v).length?" · opened":" · not opened yet"):(done?"👁 Photo opened":"👁 Tap to view once"));if(!mm&&!done){ob.onclick=e=>{e.stopPropagation();const o=el("div","ov"),im=el("img");im.src=m.img;o.append(im);o.onclick=()=>{o.remove();const up={["viewed."+me.id]:true};if(mode==="dm")up.img=firebase.firestore.FieldValue.delete();db.collection(msgCol()).doc(m.id).update(up).catch(()=>{})};document.body.append(o)}}else ob.disabled=true;d.append(ob)}else if(m.img){const im=el("img","mi");im.src=m.img;im.onclick=e=>{e.stopPropagation();openImg(m.img)};d.append(im)}
     if(m.aud){const au=el("audio");au.controls=true;au.src=m.aud;au.style.cssText="max-width:230px;height:36px;display:block";au.onclick=e=>e.stopPropagation();d.append(au)}
     if(m.poll){const pw=el("div","poll");pw.append(el("b",null,"📊 "+m.poll.q));const votes=m.votes||{},cnt=m.poll.opts.map(()=>0);Object.values(votes).forEach(v=>{if(cnt[v]!=null)cnt[v]++});const tot=cnt.reduce((x,y)=>x+y,0);
       m.poll.opts.forEach((op,i)=>{const r=el("div","po"+(votes[me.id]===i?" mine":"")),bar=el("i");bar.style.width=(tot?Math.round(cnt[i]*100/tot):0)+"%";r.append(bar,el("span",null,op),el("em",null,String(cnt[i])));r.onclick=e=>{e.stopPropagation();if(m.id)db.collection(msgCol()).doc(m.id).update({["votes."+me.id]:i}).catch(()=>{})};pw.append(r)});
