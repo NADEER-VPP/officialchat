@@ -171,6 +171,14 @@ button.danger{background:linear-gradient(135deg,#ef4444,#b91c1c)}
 .nbar{top:calc(env(safe-area-inset-top,0px) + 8px)}
 @media(max-width:700px){.side{width:100%;padding:0}.mp{display:inline-flex}}
 .cr .pn{display:none;padding:2px 8px;font-size:11px;background:var(--bg);color:var(--mu);box-shadow:none;border-radius:8px;flex:none}.cr:hover .pn{display:inline-block}
+
+/* single-pane navigation on every screen size */
+.main.showlist .chat{display:none}.main.showchat .side{display:none}
+.main.showlist .side{width:100%;max-width:760px;margin:0 auto;border-right:none}
+.main.showchat .chat{width:100%}
+.bk{display:inline-block;font-size:14px;padding:7px 12px;border:1px solid var(--bd);border-radius:10px;font-weight:600}
+/* sidebar header: wrap instead of squeezing the buttons */
+.sh{flex-wrap:wrap;row-gap:8px}.sh .stt{flex:1 1 auto;min-width:80px}.sh button{flex:none}.sh>button:last-child{margin-left:auto;padding:8px 14px;font-size:14px;font-weight:600}
 </style></head><body><div id="app"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -1075,7 +1083,7 @@ function ensureLive(){
 }
 function drawHead(){
   const h=document.getElementById("head");if(!h)return;
-  h.textContent="";const bk=el("button","bk","←");bk.onclick=()=>setMob(false);h.append(bk);
+  h.textContent="";const bk=el("button","bk","← All chats");bk.onclick=()=>setMob(false);h.append(bk);
   if(mode==="group"&&creating){h.append(el("div",null,"New group"))}
   else if(mode==="group"&&gid!=="all"){const g=groups[gid],d=el("div");d.append(el("div",null,"👥 "+(g?g.name:"Group")),el("small",null,g?"Members: "+g.members.map(x=>x===me.id?"You":(accts[x]||"?")).join(", "):""),el("small",null,"Visible to group members only"+(g?" · 🟢 "+g.members.filter(x=>x!==me.id&&isOn(x)).length+" online":"")));if(g){const ga=avatarOf(g.name,null,g);ga.style.cursor="pointer";ga.onclick=()=>showGroup(gid);h.append(ga)}h.append(d);if(g&&isAdm(g)){const mb=el("button","ghost","⚙ Manage");mb.style.cssText="margin-left:auto;border:1px solid var(--bd)";mb.onclick=()=>{managing=!managing;drawMsgs()};h.append(mb)}if(g&&g.members.includes(me.id)){const lb=el("button","ghost","🚪 Leave");lb.style.cssText="border:1px solid var(--bd);font-size:13px;padding:7px 12px"+(g&&isAdm(g)?"":";margin-left:auto");lb.onclick=()=>leaveGroup(gid);h.append(lb)}}
   else if(mode==="group"){
