@@ -1,6 +1,6 @@
 {
-  "name": "OFFICIAL CHAT",
-  "short_name": "OFFICIAL CHAT",
+  "name": "Official Chat",
+  "short_name": "Official Chat",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -26,5 +26,14 @@
       "purpose": "maskable"
     }
   ],
-  "id": "/"
+  "id": "/",
+  "share_target": {
+    "action": "/",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  }
 }
