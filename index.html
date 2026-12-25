@@ -179,6 +179,11 @@ button.danger{background:linear-gradient(135deg,#ef4444,#b91c1c)}
 .bk{display:inline-block;font-size:14px;padding:7px 12px;border:1px solid var(--bd);border-radius:10px;font-weight:600}
 /* sidebar header: wrap instead of squeezing the buttons */
 .sh{flex-wrap:wrap;row-gap:8px}.sh .stt{flex:1 1 auto;min-width:80px}.sh button{flex:none}.sh>button:last-child{margin-left:auto;padding:8px 14px;font-size:14px;font-weight:600}
+
+/* phone view (switched on from the admin panel only) */
+html.phv body{background:#07070d}
+html.phv #app{max-width:430px;margin-left:auto;margin-right:auto;box-shadow:0 0 0 1px var(--bd),0 10px 40px rgba(0,0,0,.5)}
+html.phv .main.showlist .side{max-width:none}
 </style><meta property="og:type" content="website"><meta property="og:site_name" content="Official Chat"><meta property="og:title" content="OFFICIAL CHAT - Chat with your friends"><meta property="og:description" content="Free online chat: private messages, groups, photos, voice messages and polls."><meta property="og:url" content="https://officialchat.vercel.app/"><meta property="og:image" content="https://officialchat.vercel.app/icon-512.png"><meta name="twitter:card" content="summary"><meta name="robots" content="index,follow">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Official Chat","url":"https://officialchat.vercel.app/","applicationCategory":"SocialNetworkingApplication","operatingSystem":"Any","description":"Free online chat with private messages, groups, photos, voice messages and polls.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 </head><body><div id="app"></div>
@@ -412,7 +417,10 @@ async function renderAdmin(){
     b2.onclick=async()=>{b2.disabled=true;try{if(!pend||!pend.out.length){await b1.onclick();if(!pend||!pend.out.length){b2.disabled=false;return}b2.disabled=false;return}
       const n=await deleteInactive(pend.out,pend.now);out.textContent="✓ Deleted "+n+" account(s).";pend=null;b2.textContent="Run cleanup now";renderAdmin()}catch(x){out.textContent="Error: "+(x&&x.message||x)}b2.disabled=false};
     c.append(out,b1,b2);w.append(c)}
-  w.append(sec("🧹 Delete old messages",[["Keep only the last … days (e.g. 20)"]],"Delete older messages",true,async v=>{const days=parseInt(v[0],10);if(!(days>=1))return"Enter a number of days (1 or more).";if(!confirm("Delete ALL messages older than "+days+" days in every chat? This cannot be undone."))return"Cancelled.";const cut=Date.now()-days*864e5;let n=0;for(const col of ["dm","gmsg","group"]){for(;;){const sn=await db.collection(col).where("ts","<",cut).limit(400).get();if(sn.empty)break;const b=db.batch();sn.docs.forEach(d=>b.delete(d.ref));await b.commit();n+=sn.size;if(sn.size<400)break}}return"✓ Deleted "+n+" messages older than "+days+" days."}));
+  {const pc2=el("div","pc");pc2.append(el("h3",null,"📱 Phone view (this browser only)"));const on=()=>{try{return localStorage.getItem("phv")==="1"}catch(e){return false}},bt=el("button",null,""),st=el("div");st.style.cssText="font-size:14px;margin:6px 0";
+    const upd=()=>{st.textContent=on()?"Status: ON. The app is shown in a phone-width column.":"Status: OFF";bt.textContent=on()?"Turn OFF":"Turn ON"};upd();
+    bt.onclick=()=>{try{if(on())localStorage.removeItem("phv");else localStorage.setItem("phv","1")}catch(e){}document.documentElement.classList.toggle("phv",on());upd()};pc2.append(st,bt);w.append(pc2)}
+  w.append(sec("🧹 Delete old messages",[["Keep only the last … days (e.g. 20)"]],"Delete older messages",true,async v=>{const days=parseInt(v[0],10);if(!(days>=1))return"Enter a number of days (1 or more).";if(!confirm("Delete ALL messages older than "+days+" days in every chat? This cannot be undone."))return"Cancelled.";const cut=Date.now()-days*864e5;let n=0;for(const col of ["dm","gmsg","group"]){for(;;){const sn=await db.collection(col).where("ts","<",cut).limit(400).get();if(sn.empty)break;const b=db.batch();sn.docs.forEach(d=>b.delete(d.ref));await b.commit();n+=sn.size;if(sn.size<400)break}}try{for(;;){const sn=await db.collection("stories").where("exp","<",Date.now()).limit(400).get();if(sn.empty)break;const b=db.batch();sn.docs.forEach(d=>b.delete(d.ref));await b.commit();if(sn.size<400)break}}catch(e){}return"✓ Deleted "+n+" messages older than "+days+" days."}));
   w.append(sec("✉ Message to one user",[["Username"],["Message…"]],"Send",false,async v=>{const nn=v[0].trim(),t=v[1].trim();if(!nn||!t)return"Enter a username and a message.";const id=await uid(nn);if(!(await ACC().doc(id).get()).exists)return"No such user.";await db.collection("settings").doc("notice_"+id).set({text:t,ts:Date.now()});return"✓ Sent. They will see it when they open the app."}));
   {const mc=el("div","pc");mc.append(el("h3",null,"🛠 Maintenance mode"));const mi=el("input");mi.placeholder="Message shown to users (optional)";const mo=el("div");mo.style.cssText="font-size:14px;margin:6px 0";const mb2=el("button",null,"Loading…");mb2.disabled=true;
     db.collection("settings").doc("maintenance").get().then(sn=>{const on=sn.exists&&sn.data().on;mo.textContent=on?"Status: ON, users see a maintenance screen.":"Status: OFF";mb2.textContent=on?"Turn OFF":"Turn ON";mb2.disabled=false;mb2.onclick=async()=>{mb2.disabled=true;try{await db.collection("settings").doc("maintenance").set({on:!on,msg:mi.value.trim(),ts:Date.now()});renderAdmin()}catch(x){mo.textContent="Error: "+(x&&x.message||x);mb2.disabled=false}}}).catch(x=>{mo.textContent="Error: "+(x&&x.message||x)});mc.append(mo,mi,mb2);w.append(mc)}
@@ -581,6 +589,7 @@ function drawSide(){updateBadge();
     if(!ppl.length)s.append(el("h4",null,"No matching accounts."));
     return;
   }
+  if(!q)s.append(storyStrip());
   {const tb=el("div");tb.style.cssText="display:flex;gap:6px;padding:6px 12px;overflow-x:auto";[["all","All"],["unread","Unread"],["personal","Personal"],["groups","Groups"],["pin","📌 Pinned"]].forEach(([k,l])=>{const b=el("button",k===chatTab?"":"ghost",l);b.style.cssText="flex:none;padding:6px 12px;font-size:13px;border-radius:16px";b.onclick=()=>{chatTab=k;drawSide()};tb.append(b)});s.append(tb)}
   const gi=Object.entries(ginvs).filter(([k,v])=>!bm[v.by]&&match(v.gname));
   if(gi.length){
@@ -888,6 +897,50 @@ setInterval(()=>{try{if(me&&sharedText){const t=sharedText;sharedText="";forward
 setInterval(()=>{try{if(!me||admin)return;const k="welcomed_"+me.id;if(localStorage.getItem(k)||document.getElementById("welcome")||document.getElementById("maint"))return;localStorage.setItem(k,"1");const o=el("div","ov"),c=el("div","pc");o.id="welcome";c.style.cssText="width:min(400px,94%);max-height:90%;overflow:auto";c.onclick=e=>e.stopPropagation();c.append(el("h3",null,"👋 Welcome to Official Chat!"));
   [["＋","Start a new chat or create a group."],["🔎","Search every chat at once."],["📎","Send photos from your gallery or camera, and edit them first."],["👁","Send a photo that can be opened only once."],["Tap a message","Reply, react, star, forward, select or delete."],["Swipe →","Swipe a message to the right to reply."],["🖼","Change the chat wallpaper."],["🔗","Invite friends with a link or QR code."]].forEach(([i,t])=>{const r=el("div");r.style.cssText="display:flex;gap:10px;padding:5px 0";r.append(el("b",null,i),el("span",null,t));c.append(r)});
   const ok=el("button",null,"Let’s go!");ok.onclick=()=>o.remove();c.append(ok);o.append(c);document.body.append(o)}catch(e){}},2500);
+var stList=[],stFor=null,stUn=null;const STBG=["linear-gradient(160deg,#6366f1,#a855f7)","linear-gradient(160deg,#10b981,#06b6d4)","linear-gradient(160deg,#f59e0b,#ef4444)","linear-gradient(160deg,#ec4899,#8b5cf6)","linear-gradient(160deg,#0f172a,#334155)"];
+setInterval(()=>{try{if(db&&me&&stFor!==me.id){stFor=me.id;if(stUn)stUn();
+  stUn=db.collection("stories").where("exp",">",Date.now()).onSnapshot(sn=>{stList=sn.docs.map(d=>Object.assign({id:d.id},d.data()));try{drawSide()}catch(e){}},()=>{});
+  db.collection("stories").where("uid","==",me.id).get().then(sn=>sn.docs.forEach(d=>{if((d.data().exp||0)<Date.now())d.ref.delete().catch(()=>{})})).catch(()=>{})}
+  else if(!me&&stFor){stFor=null;stList=[];if(stUn){stUn();stUn=null}}}catch(e){}},2000);
+function newStory(){const o=el("div","ov"),c=el("div","pc");c.style.cssText="width:min(380px,94%);gap:8px";c.onclick=e=>e.stopPropagation();o.onclick=()=>o.remove();
+  let bg=0,img=null;const ta=el("textarea");ta.placeholder="Type a status…";ta.maxLength=250;ta.rows=4;ta.style.cssText="width:100%;box-sizing:border-box;border-radius:12px;padding:12px;font-size:18px;color:#fff;border:none;resize:none;text-align:center;background:"+STBG[0];
+  const sw=el("div");sw.style.cssText="display:flex;gap:8px;justify-content:center";STBG.forEach((g,k)=>{const b=el("button");b.style.cssText="width:28px;height:28px;border-radius:50%;padding:0;border:2px solid var(--bd);background:"+g;b.onclick=()=>{bg=k;if(!img)ta.style.background=g};sw.append(b)});
+  const pv=el("img");pv.style.cssText="display:none;max-width:100%;max-height:30vh;border-radius:10px;align-self:center";
+  const fi=document.createElement("input");fi.type="file";fi.accept="image/*";fi.style.display="none";const pb=el("button","ghost","🖼 Add photo");pb.onclick=()=>fi.click();
+  fi.onchange=async()=>{const f=fi.files[0];fi.value="";if(!f)return;try{const r=await photoEditor(f);if(r){img=r.url;pv.src=img;pv.style.display="block";ta.style.background="var(--bg)";ta.style.color="var(--tx)";ta.placeholder="Add a caption…";ta.rows=2}}catch(x){alert(x.message)}};
+  const go=el("button",null,"Post status"),no=el("button","ghost","Cancel");no.onclick=()=>o.remove();
+  go.onclick=async()=>{const t=ta.value.trim();if(!t&&!img){alert("Write something or add a photo.");return}go.disabled=true;try{const now=Date.now(),d={uid:me.id,name:me.name,bg,ts:now,exp:now+864e5,viewers:{}};if(t)d.text=t;if(img)d.img=img;await db.collection("stories").add(d);o.remove()}catch(x){alert("Could not post: "+(x&&x.message||x));go.disabled=false}};
+  const rw=el("div");rw.style.cssText="display:flex;gap:8px;justify-content:center";rw.append(go,no);c.append(el("h3",null,"New status (visible for 24 hours)"),ta,sw,pv,pb,fi,rw);o.append(c);document.body.append(o);ta.focus()}
+function openStories(list,start){let i=start||0,timer=0;const o=el("div","ov");o.style.cssText+=";background:#000;z-index:60";
+  const box=el("div");box.style.cssText="position:relative;width:min(420px,100%);height:min(86vh,760px);border-radius:14px;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#fff;text-align:center";
+  const bars=el("div");bars.style.cssText="position:absolute;top:8px;left:8px;right:8px;display:flex;gap:4px;z-index:2";
+  const hd=el("div");hd.style.cssText="position:absolute;top:20px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;z-index:2;text-shadow:0 1px 3px #000";
+  const body=el("div");body.style.cssText="width:100%;height:100%;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;font-size:26px;font-weight:700;word-break:break-word";
+  const ft=el("div");ft.style.cssText="position:absolute;bottom:10px;left:10px;right:10px;z-index:2;display:flex;gap:8px;justify-content:center;align-items:center";
+  const close=()=>{clearTimeout(timer);o.remove();try{drawSide()}catch(e){}};
+  const show=()=>{clearTimeout(timer);const s0=list[i];if(!s0)return close();
+    bars.textContent="";list.forEach((_,k)=>{const b=el("div");b.style.cssText="flex:1;height:3px;border-radius:2px;background:"+(k<=i?"#fff":"rgba(255,255,255,.35)");bars.append(b)});
+    body.textContent="";box.style.background=s0.img?"#000":(STBG[s0.bg|0]||STBG[0]);
+    if(s0.img){const im=el("img");im.src=s0.img;im.style.cssText="max-width:100%;max-height:100%;object-fit:contain";body.append(im);if(s0.text){const cp=el("div",null,s0.text);cp.style.cssText="position:absolute;bottom:56px;left:0;right:0;padding:8px 16px;background:rgba(0,0,0,.5);font-size:16px;font-weight:500";body.append(cp)}}else body.textContent=s0.text||"";
+    hd.textContent="";const nm=el("div"),x=el("button","ghost","✕");x.style.cssText="padding:2px 10px;color:#fff;font-size:18px";x.onclick=e=>{e.stopPropagation();close()};
+    nm.append(el("b",null,s0.uid===me.id?"My status":(accts[s0.uid]||s0.name||"?")),document.createTextNode("  "),el("small",null,new Date(s0.ts).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})));hd.append(nm,x);
+    ft.textContent="";
+    if(s0.uid===me.id){const vc=Object.keys(s0.viewers||{}).filter(u=>u!==me.id),vb=el("button","ghost","👁 "+vc.length+" views"),dl=el("button","ghost","🗑 Delete");vb.style.color=dl.style.color="#fff";
+      vb.onclick=e=>{e.stopPropagation();clearTimeout(timer);alert(vc.length?"Seen by:\n"+vc.map(u=>accts[u]||"?").join("\n"):"No views yet.")};
+      dl.onclick=async e=>{e.stopPropagation();if(!confirm("Delete this status?"))return;clearTimeout(timer);try{await db.collection("stories").doc(s0.id).delete()}catch(er){alert("Could not delete: "+(er&&er.message||er))}list.splice(i,1);if(!list.length)return close();if(i>=list.length)i=list.length-1;show()};ft.append(vb,dl)}
+    else if(!(s0.viewers&&s0.viewers[me.id])){db.collection("stories").doc(s0.id).update({["viewers."+me.id]:Date.now()}).catch(()=>{})}
+    timer=setTimeout(()=>{i++;show()},s0.img?6000:5000)};
+  box.onclick=e=>{const r=box.getBoundingClientRect();if(e.clientX-r.left<r.width/3)i=Math.max(0,i-1);else i++;show()};o.onclick=close;
+  box.append(body,bars,hd,ft);o.append(box);document.body.append(o);show()}
+function storyStrip(){const live=stList.filter(x=>x.exp>Date.now()&&!bm[x.uid]),by={};live.forEach(x=>(by[x.uid]=by[x.uid]||[]).push(x));Object.values(by).forEach(a=>a.sort((p,q)=>p.ts-q.ts));
+  const bar=el("div");bar.style.cssText="display:flex;gap:12px;padding:8px 12px;overflow-x:auto;border-bottom:1px solid var(--bd)";
+  const mk=(label,id,list,seen,isMe)=>{const c=el("div");c.style.cssText="flex:none;text-align:center;cursor:pointer;width:62px;font-size:11px";const w=el("div");w.style.cssText="position:relative;width:56px;height:56px;margin:0 auto 3px;border-radius:50%;padding:2px;box-sizing:border-box;border:2px solid "+(list.length?(seen?"var(--bd)":"var(--g1)"):"transparent");w.append(avatar(isMe?me.name:(accts[id]||"?"),46,id));
+    if(isMe){const p=el("span",null,"+");p.style.cssText="position:absolute;right:-2px;bottom:-2px;width:20px;height:20px;border-radius:50%;background:var(--g1);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px";p.onclick=e=>{e.stopPropagation();newStory()};w.append(p)}
+    const t=el("div",null,label);t.style.cssText="overflow:hidden;text-overflow:ellipsis;white-space:nowrap";c.append(w,t);c.onclick=()=>{if(!list.length)return newStory();const st=isMe?0:list.findIndex(x=>!(x.viewers&&x.viewers[me.id]));openStories(list,st<0?0:st)};bar.append(c)};
+  mk("My status",me.id,by[me.id]||[],true,true);
+  Object.entries(by).filter(([u])=>u!==me.id).map(([u,a])=>({u,a,seen:a.every(x=>x.viewers&&x.viewers[me.id]),ts:a[a.length-1].ts})).sort((x,y)=>(Number(x.seen)-Number(y.seen))||(y.ts-x.ts)).forEach(o=>mk((accts[o.u]||"?").slice(0,10),o.u,o.a,o.seen,false));
+  return bar}
+try{if(localStorage.getItem("phv")==="1")document.documentElement.classList.add("phv")}catch(e){}
 function canPin(){return mode==="dm"?!!peer:(mode==="group"&&gid!=="all"&&!!groups[gid]&&isAdm(groups[gid]))}
 function drawPin(){
   const b=document.getElementById("pinbar");if(!b)return;b.textContent="";
